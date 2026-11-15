@@ -8,7 +8,8 @@ import {
   validateAutomationData,
   type AutomationDigest,
 } from "../../../scripts/validate-automation";
-import { formatDate, PLATFORM_COLORS, initials, coverGradient } from "../../lib/skills";
+import { formatDate, PLATFORM_COLORS } from "../../lib/skills";
+import ContributorAvatar from "../../components/ContributorAvatar.astro";
 import { withBase } from "../../lib/url";
 import { authorKey, normalizeLogin } from "../../lib/badges";
 import { getRating } from "../../lib/ratings";
@@ -85,6 +86,18 @@ const meta: Array<[string, string, string?]> = [];
 if (d.version) meta.push(["Version", d.version]);
 if (created) meta.push(["Added", created]);
 if (updated && updated !== created) meta.push(["Updated", updated]);
+// License / notice rows appear only when the submission ships those files.
+const submissionUrl = `https://github.com/microsoft/cat-agent-skills/blob/main/submissions/${skill.id}`;
+if (d.licenseFile) {
+  meta.push([
+    "License",
+    d.licenseName ?? "See LICENSE",
+    `${submissionUrl}/${encodeURIComponent(d.licenseFile)}`,
+  ]);
+}
+if (d.noticeFile) {
+  meta.push(["Notice", "View", `${submissionUrl}/${encodeURIComponent(d.noticeFile)}`]);
+}
 
 // Keep the contributor byline in the gallery, with a GitHub avatar when known.
 const authorLogin = normalizeLogin(d.authorGithub);
@@ -156,24 +169,10 @@ const authorGalleryUrl = withBase(`/?author=${encodeURIComponent(authorSlug)}`);
             <div class="mt-5 flex items-center gap-3">
               <a
                 href={authorGalleryUrl}
-                class="shrink-0"
+                class="h-10 w-10 shrink-0"
                 aria-label={`Browse ${d.author}'s submissions`}
               >
-                <span
-                  class="relative grid h-10 w-10 place-items-center overflow-hidden rounded-full text-[11px] font-bold text-white ring-1 ring-border"
-                  style={`background-image:${coverGradient(d.author)}`}
-                >
-                  {initials(d.author)}
-                  {authorLogin && (
-                    <img
-                      src={`https://github.com/${authorLogin}.png?size=80`}
-                      alt=""
-                      loading="lazy"
-                      onerror="this.remove()"
-                      class="absolute inset-0 h-full w-full object-cover"
-                    />
-                  )}
-                </span>
+                <ContributorAvatar name={d.author} login={authorLogin} />
               </a>
               <div class="min-w-0 leading-snug">
                 <div class="truncate text-sm">
