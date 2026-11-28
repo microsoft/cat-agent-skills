@@ -101,7 +101,7 @@ Write a JSON list with **1-based destination slide numbers in presentation order
 ```
 
 - A Morph entry **without** `anchor`/`anchors` delegates pairing to PowerPoint. Use explicit `anchors` or a single `anchor` to bind a confirmed pair, including same-name objects whose motion matters.
-- `from` is a shape name on the preceding slide, `to` on the destination. The editor assigns the same unique `!!name` to both on the copy. If the shapes already share a forced name, use `"anchor":"!!signal"`. On consecutive Morph moves, reference the already assigned name on the shared slide.
+- `from` is a shape name on the preceding slide, `to` on the destination. The editor assigns the same unique `!!name` to both on the copy. If the shapes already share a forced name, use `"anchor":"!!signal"`. In a consecutive `anchors` chain, the shared slide's original name and its newly assigned `!!name` are both valid selectors. Each must identify exactly one shape. Keep the same `!!name` across the chain.
 - `direction` describes **travel**, not the edge where it starts: `left` means movement toward the left (PowerPoint's *From Right*). `left`, `right`, `up`, `down` are supported for Push and Wipe. `ms` is the transition's duration, **not** time before advancing.
 - Use a **new output filename**. Only selected transitions and requested Morph shape names change; existing click/after settings survive. Unsupported files or complex targeted transitions (e.g. with sound) produce an error, not a partial edit. Do not bypass protection; offer the native or plan path instead.
 

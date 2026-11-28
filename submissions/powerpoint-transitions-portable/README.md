@@ -1,6 +1,6 @@
 # PowerPoint Transitions — Portable
 
-**[Download the portable skill ZIP](https://github.com/OfirGavish/copilot-skills/raw/d713699f0bcb56b89cf989b076344384959c968d/packages/powerpoint-transitions-portable.zip)** for Cowork, Microsoft Scout, or an agent using the Microsoft Copilot harness in Copilot Studio. The skill name is `powerpoint-transitions-portable`. This is not a ZIP of the repository or the [original Copilot in PowerPoint edition](https://github.com/OfirGavish/copilot-skills/tree/d713699f0bcb56b89cf989b076344384959c968d/.github/skills/powerpoint-transitions).
+**[Download the portable skill ZIP](https://github.com/OfirGavish/copilot-skills/raw/162d0f004b1e16159ab541474f2a30cdca9b8444/packages/powerpoint-transitions-portable.zip)** for Cowork, Microsoft Scout, or an agent using the Microsoft Copilot harness in Copilot Studio. The skill name is `powerpoint-transitions-portable`. This is not a ZIP of the repository or the [original Copilot in PowerPoint edition](https://github.com/OfirGavish/copilot-skills/tree/d713699f0bcb56b89cf989b076344384959c968d/.github/skills/powerpoint-transitions).
 
 ## Install
 
@@ -24,5 +24,5 @@ The Python 3.9+ editor uses the standard library. The host needs access to the *
 
 ## Validation and release scope
 
-- **This portable edition:** seven local regression tests passed against its packaged editor. These cover the original mode and object-binding contracts, a moving card with changed text and a stable header, rejection of an isolated default name or incompatible shape, and preservation of Hebrew/English text, XML character references, line breaks and interactive runs during opt-in cleanup. [Source and reproducible tests](https://github.com/OfirGavish/copilot-skills/tree/d713699f0bcb56b89cf989b076344384959c968d/.github/skills/powerpoint-transitions-portable).
+- **This portable edition:** nine regression tests passed against its packaged editor. They cover mode isolation, object binding, shared-layout matching, and opt-in RTL text preservation. Two tests cover explicit Morph chains: the next move can use the shared slide's original or newly assigned name, and a missing or ambiguous selector still stops the edit without writing an output. [Source and reproducible tests](https://github.com/OfirGavish/copilot-skills/tree/162d0f004b1e16159ab541474f2a30cdca9b8444/.github/skills/powerpoint-transitions-portable).
 - **Earlier edition only:** live Cowork and Studio matched-object tests and Scout's Windows/Python Both-mode test exercised the predecessor editor, not this portable ZIP. Those results are not validation of the revised matching, RTL handling, or installation. Fresh end-to-end runs on the three CAT hosts are pending. No claim of visual parity with Copilot in PowerPoint or legacy-viewer playback.

@@ -412,7 +412,8 @@ def bind_pair(left, right, anchor, originals=None):
         names = list(shape_names(root))
         current = anchor[key]
         found = [(n, owner) for n, owner in names
-                 if (originals[n] if originals is not None else n.getAttribute("name")) == current]
+                 if n.getAttribute("name") == current
+                 or (originals is not None and originals.get(n) == current)]
         if len(found) != 1:
             raise ValueError(f"Expected exactly one {current!r} on the {key} slide, found {len(found)}")
         n, owner = found[0]
