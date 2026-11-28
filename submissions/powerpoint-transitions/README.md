@@ -2,7 +2,7 @@
 
 Make a product photo grow from a sidebar into a detail view, carry its label along with it, or use a short fade when a chapter ends. The output is a **new, editable `.pptx`** with native PowerPoint effects, not a video.
 
-**[Download the installable ZIP for Cowork and Copilot Studio (v1.0.1)](https://github.com/OfirGavish/cat-agent-skills/releases/download/powerpoint-transitions-v1.0.1/powerpoint-transitions.zip)** from the author's release. Upload this file **as is**. Do not use GitHub's **Code > Download ZIP** or the release's **Source code (zip)**: those download the repository, not the skill.
+**[Download PowerPoint Transitions for Cowork, Copilot Studio, or Scout (v1.0.1)](https://github.com/OfirGavish/cat-agent-skills/releases/download/powerpoint-transitions-v1.0.1/powerpoint-transitions.zip)** from the author's release. Upload the ZIP **as is** in Cowork or Copilot Studio; extract it for Scout's local workflow. Do not use GitHub's **Code > Download ZIP** or the release's **Source code (zip)**: those download the repository, not the skill.
 
 ## Try it in Cowork
 
@@ -20,16 +20,22 @@ For a first run, try **"Matched objects only. Follow the product photo and its c
 
 Open an unpublished agent using the Microsoft Copilot harness. In **Build > Skills > Add skill > Upload a skill**, upload the whole ZIP. In a fresh **Preview** chat, attach a copy of your deck and ask for better transitions without specifying a mode. Choose **Matched objects only** to reproduce the test below. Publishing the agent is not required.
 
+## Try it in Microsoft Scout on Windows
+
+1. Extract the same ZIP into `%USERPROFILE%\.copilot\skills\powerpoint-transitions\`. `SKILL.md` and `scripts\transitions.py` must be directly under that folder at those paths.
+2. Start a fresh [Scout](https://learn.microsoft.com/en-us/microsoft-scout/use-microsoft-scout) conversation with local-file access and Python available. The tested interpreter was Python 3.12.10. The bundled editor uses the standard library; it does not require PowerPoint or a Scout-specific package.
+3. Give Scout access to a local `.pptx` and specify a **new** output filename. For example: **"Use PowerPoint Transitions in Both mode. Follow the shared header and logo where they match, use classic transitions for the other slide changes, and save a separate editable copy."**
+
 ## Other installation options
 
-The two CAT targets are [Cowork](https://learn.microsoft.com/en-us/copilot/cowork/cowork-customize) and [Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/agents-experience/skills-add-existing). The following are other ways to provide the instructions, not additional CAT host test results:
+The tested CAT routes are [Cowork](https://learn.microsoft.com/en-us/copilot/cowork/cowork-customize), [Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/agents-experience/skills-add-existing), and Scout with local files and Python on Windows. The following are other ways to provide the instructions, not additional CAT host test results:
 
 | Surface | How to use the skill |
 |---|---|
 | [Microsoft 365 Copilot Chat](https://learn.microsoft.com/en-us/plugins/build-copilot-chat-skills) | Where your plan and tenant permit personal skills, open **Agents > More agents > Add > Upload skill** and choose the ZIP. |
 | [Microsoft Copilot Code](https://learn.microsoft.com/en-us/copilot/code/use-code) | Open an extracted copy of the skill as a local project, attach the deck, and ask Code to follow `SKILL.md`. This is a file workflow, not automatic skill registration. |
 | [Copilot Autopilot](https://learn.microsoft.com/en-us/copilot/autopilot/plugins) | Where enabled, use **Plugins > Add > Upload skill**, then select the skill in the conversation. |
-| [Microsoft Scout](https://learn.microsoft.com/en-us/microsoft-scout/use-microsoft-scout) or [GitHub Copilot in VS Code](https://code.visualstudio.com/docs/copilot/customization/agent-skills) | Extract the contents to `~/.copilot/skills/powerpoint-transitions/` so `SKILL.md` sits directly inside it. Start a new conversation on that device. This is a personal installation, not tenant-wide deployment. |
+| [GitHub Copilot in VS Code](https://code.visualstudio.com/docs/copilot/customization/agent-skills) | Extract the contents to `~/.copilot/skills/powerpoint-transitions/` so `SKILL.md` sits directly inside it. Start a new conversation on that device. This is a personal installation, not tenant-wide deployment. |
 
 **If your host cannot install a skill**, paste this prompt instead. It can produce a plan but does not install the Python editor:
 
@@ -53,9 +59,21 @@ On November 28, 2026, an unpublished Microsoft Copilot-harness agent in Studio P
 
 The first Preview debug step displayed **Skill incomplete**. The test did not treat that label, or the agent's text response, as proof either way: it checked the attachment's contents and installed helper. Visual playback in Studio was not tested. Classic and Both modes have local coverage, not end-to-end coverage in these two hosts.
 
-The author also reports testing in Copilot in PowerPoint. Scout and regular Microsoft 365 Copilot Chat are not claimed as live-tested hosts here.
+The Cowork and Studio tests used v1.0.0. Version 1.0.1 moves installation help and sample prompts out of the agent bundle; the Python editor and motion workflow are unchanged. Regular Microsoft 365 Copilot Chat was not tested.
 
-The live tests above used v1.0.0. Version 1.0.1 moves installation help and sample prompts out of the agent bundle; the Python editor and motion workflow are unchanged.
+## Tested in Microsoft Scout: local files and Python on Windows
+
+**Functional compatibility: PASS (November 28, 2026).** The author explicitly chose **Both** for a 20-slide Hebrew presentation. Scout used the unchanged skill and bundled editor from [source commit `34c22d7`](https://github.com/OfirGavish/copilot-skills/commit/34c22d77bc5cd038cae3546445e420bf677ef1cc) with Python 3.12.10, without installing dependencies. The editable output contained 19 native transitions; slide 1 had none.
+
+| Transition | Destination slides | Verified PowerPoint settings |
+|---|---|---|
+| Morph (5) | 2, 7, 8, 14, 15 | 0.8 s, by object; each advance explicitly matched the workshop header and Microsoft logo. |
+| Push (12) | 3–6, 9–11, 13, 16–19 | 0.5 s, **From Right** (travel left). |
+| Fade (2) | 12, 20 | 0.35 s. |
+
+All four regression tests passed. Structural checks confirmed the original remained byte-for-byte unchanged and that the output preserved slide content, layouts, animations, media, and advance settings apart from the intended transitions and Morph object names. PowerPoint for Windows opened the result and reported all 19 effects and durations. The tester reviewed native Slide Show captures for all five Morph advances, one Push (2 → 3), and one Fade (11 → 12). PowerPoint was used for validation and playback, not by the Python editor.
+
+**Visual quality is a separate judgment:** the tester preferred the Morph result from Copilot in PowerPoint. This pass does not establish visual parity. No other Scout operating systems were tested; legacy fallback markup was checked, but legacy-viewer playback was not.
 
 ## Reproduce the local checks
 
