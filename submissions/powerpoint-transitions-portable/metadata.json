@@ -1,12 +1,12 @@
 {
-  "name": "PowerPoint Transitions",
-  "description": "Give an editable PowerPoint deck purposeful motion: match objects across slides with Morph, add classic transitions, or combine both.",
+  "name": "PowerPoint Transitions — Portable",
+  "description": "Use native Morph when cards reflow within a shared slide layout, bind specific objects across slides, or combine those moves with classic transitions in an editable PowerPoint copy.",
   "platforms": ["Cowork", "Copilot Studio", "Scout"],
   "tags": ["powerpoint", "presentations", "morph", "accessibility"],
   "category": "productivity",
   "author": "Ofir Gavish",
   "authorUrl": "https://github.com/OfirGavish",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "createdAt": "2026-11-28",
   "updatedAt": "2026-11-28"
 }
