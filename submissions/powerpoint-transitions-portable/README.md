@@ -25,4 +25,5 @@ The Python 3.9+ editor uses the standard library. The host needs access to the *
 ## Validation and release scope
 
 - **This portable edition:** nine regression tests passed against its packaged editor. They cover mode isolation, object binding, shared-layout matching, and opt-in RTL text preservation. Two tests cover explicit Morph chains: the next move can use the shared slide's original or newly assigned name, and a missing or ambiguous selector still stops the edit without writing an output. [Source and reproducible tests](https://github.com/OfirGavish/copilot-skills/tree/162d0f004b1e16159ab541474f2a30cdca9b8444/.github/skills/powerpoint-transitions-portable).
-- **Earlier edition only:** live Cowork and Studio matched-object tests and Scout's Windows/Python Both-mode test exercised the predecessor editor, not this portable ZIP. Those results are not validation of the revised matching, RTL handling, or installation. Fresh end-to-end runs on the three CAT hosts are pending. No claim of visual parity with Copilot in PowerPoint or legacy-viewer playback.
+- **Cowork and Microsoft Scout:** the author tested the exact portable ZIP linked above in both hosts and confirmed it worked.
+- **Copilot Studio:** the recorded live Preview test used the predecessor editor. A Studio run with this exact portable ZIP has not been confirmed.
