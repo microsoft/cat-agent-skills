@@ -1,0 +1,9 @@
+{
+  "name": "Business Central Architecture Decisions",
+  "description": "Document Business Central architecture decisions, alternatives, runtime flows and risks.",
+  "platforms": ["Cowork", "Copilot Studio", "Scout"],
+  "tags": ["business-central", "architecture", "decision-records"],
+  "author": "Fernando Artigas Alfonso",
+  "authorUrl": "https://github.com/fernandoartalf",
+  "version": "1.0.0"
+}
