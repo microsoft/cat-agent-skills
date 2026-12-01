@@ -10,6 +10,7 @@ $pubs = Invoke-Dv $cfg $token GET "publishers?`$select=publisherid,uniquename,cu
 if (-not $pubs.value) { throw "No publisher with prefix '$p'. Create one (Power Apps > Solutions > Publishers) and re-run." }
 $pub = if ($PublisherUniqueName) { $pubs.value | Where-Object uniquename -eq $PublisherUniqueName | Select-Object -First 1 } else { $pubs.value | Select-Object -First 1 }
 if (-not $pub) { throw "PublisherUniqueName '$PublisherUniqueName' not found for prefix '$p'." }
+
 $sol = Invoke-Dv $cfg $token GET "solutions?`$select=solutionid&`$filter=uniquename eq '$SolutionName'"
 if (-not $sol.value) {
     Invoke-Dv $cfg $token POST 'solutions' @{ uniquename=$SolutionName; friendlyname='Idea Backlog'; version='1.0.0.0'; 'publisherid@odata.bind'="/publishers($($pub.publisherid))" } | Out-Null
