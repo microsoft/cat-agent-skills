@@ -129,7 +129,7 @@ The same fields work in a `metadata.yaml` if you prefer YAML.
 | `updatedAt`   | `metadata.json` |          | `YYYY-MM-DD`.                                                |
 | `coverColor`  | `metadata.json` |          | CSS color to override the auto-generated cover.              |
 | `featured`    | `metadata.json` |          | `true` to sort the skill to the top.                         |
-| `category`    | `metadata.json` |          | `manufacturing`, `retail-cpg`, `financial-services`, `healthcare`, `professional-services`, `productivity` (default), `agent-development`, `education`, `legal`, `sales`, `service`, or `finance`. Visitors can match any of several selected categories. |
+| `category`    | `metadata.json` |          | `manufacturing`, `retail-cpg`, `financial-services`, `healthcare`, `professional-services`, `productivity` (default), `agent-development`, `education`, `legal`, `sales`, `service`, `finance`, or `accounting`. Visitors can match any of several selected categories. |
 | `builtByMicrosoft` | `metadata.json` |     | Defaults to `false`. Set only for verified Microsoft-built content, shown in the Microsoft collection rather than the community grid. Author attribution is unchanged. |
 | `bundle`      | —               |          | Set automatically when your skill ships files beyond `SKILL.md` — don't add it.|
 
@@ -169,7 +169,7 @@ submissions/<slug>/
 ├── metadata.json          # catalog sidecar (name/description fall back to the
 │                          #  manifest's short name/description)
 ├── README.md              # optional — detail-page overview (not bundled)
-├── manifest.json          # M365 app manifest (manifestVersion 1.28 or devPreview)
+├── manifest.json          # M365 app manifest (manifestVersion 1.28, 1.29, or devPreview)
 │   ├── agentSkills[]      # { folder } — one entry per skill folder
 │   └── agentConnectors[]  # optional MCP connectors
 ├── color.png              # 192×192 icon referenced by manifest.icons.color
