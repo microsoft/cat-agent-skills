@@ -62,7 +62,7 @@ Read these report fields per slide pair:
 
 - **`layout_matches`** — candidates with a common unique name, changed geometry, compatible shape profile or image, and a separate stationary frame object. The `frame` field identifies the corroboration. A changed card label is allowed. A default name alone is not enough. When there are no explicit anchors the proposal is a plain Morph; review the backgrounds, objects and reading order before applying it.
 - **`matches`** — cross-name pairs proven by a distinctive name, identical embedded picture or identical unique text (for example a label in `TextBox 4` that becomes `TextBox 5`). These get explicit `!!` anchors so PowerPoint pairs them even though their names differ.
-- **`review`** and **`nonunique_examples`** — weak, repeated or conflicting signals. Skip these or ask the user to identify the pair. Don't promote an unrelated `Rectangle 13` just because its name appears on both slides.
+- **`review`** and **`nonunique_examples`** — weak, repeated or conflicting signals. A shape with a duplicate internal name cannot be selected by name, but it still counts when deciding whether text or a picture is unique. Skip ambiguous pairs or ask the user to identify them; don't pair two "Next" labels just because other copies lack unique names.
 
 Other rules:
 

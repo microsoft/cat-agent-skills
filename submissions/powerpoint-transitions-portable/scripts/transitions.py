@@ -185,6 +185,7 @@ def child(parent, ns, name):
 
 class SlideInventory(NamedTuple):
     objects: dict
+    signals: dict
     names: Counter
     hidden: bool
     blocked: Optional[str]
@@ -204,10 +205,11 @@ def inventory(package, path, hashes):
                 images[r.getAttribute("Id")] = posixpath.normpath(posixpath.join(
                     directory, unquote(r.getAttribute("Target")))).lstrip("/")
     objects = {}
+    signals = defaultdict(list)
     for n, owner in names:
         name, kind = n.getAttribute("name"), owner.localName
         if (kind not in ("sp", "pic") or not is_tag(owner.parentNode, P, "spTree")
-                or not name.strip() or counts[name] != 1 or n.getAttribute("hidden") in ("1", "true")
+                or n.getAttribute("hidden") in ("1", "true")
                 or owner.getElementsByTagNameNS(P, "ph")):
             continue
         props = child(owner, P, "spPr")
@@ -220,7 +222,7 @@ def inventory(package, path, hashes):
         keys = {}
         if name.startswith("!!") and name[2:].strip():
             keys["binding"] = name
-        elif not re.search(r"\d\s*$", name) and not re.fullmatch(
+        elif name.strip() and not re.search(r"\d\s*$", name) and not re.fullmatch(
                 r"(shape|rectangle|oval|ellipse|picture|image|text\s?box|text|title|placeholder)", name, re.I):
             keys["name"] = name
         if kind == "pic":
@@ -253,13 +255,17 @@ def inventory(package, path, hashes):
             textbox = nvsp and nvsp.getAttribute("txBox") in ("1", "true")
             subtype = "textBox" if textbox else preset.getAttribute("prst") if preset else ""
             profile = (subtype, color.getAttribute("val") if color else None)
-        objects[name] = (kind, keys, geom, profile)
+        # A shape that cannot be selected by name still makes its signals nonunique.
+        for signal, value in keys.items():
+            signals[kind, signal, value].append(name)
+        if name.strip() and counts[name] == 1:
+            objects[name] = (kind, keys, geom, profile)
     blocked = None
     try:
         existing_settings(transition_block(root))
     except ValueError as exc:
         blocked = str(exc)
-    return SlideInventory(objects, counts, root.getAttribute("show") in ("0", "false"), blocked)
+    return SlideInventory(objects, signals, counts, root.getAttribute("show") in ("0", "false"), blocked)
 
 
 def changes(a, b):
@@ -271,14 +277,6 @@ def changes(a, b):
     if min(angle, 21600000 - angle) >= 60000:
         result.append("rotate")
     return result
-
-
-def signal_index(objects):
-    index = defaultdict(list)
-    for name, (kind, keys, _, _) in objects.items():
-        for signal, value in keys.items():
-            index[kind, signal, value].append(name)
-    return index
 
 
 def compare(package, order):
@@ -295,13 +293,15 @@ def compare(package, order):
         if left.hidden or right.hidden or right.blocked:
             report["skipped"] = "Hidden slide in pair" if left.hidden or right.hidden else right.blocked
         else:
-            src_keys, dst_keys = signal_index(source), signal_index(target)
+            src_keys, dst_keys = left.signals, right.signals
             edges, outgoing, incoming = defaultdict(list), defaultdict(set), defaultdict(set)
             ambiguous = 0
             for key, src in src_keys.items():
                 dst = dst_keys.get(key, [])
                 if len(src) == len(dst) == 1:
                     a, b = src[0], dst[0]
+                    if a not in source or b not in target:
+                        continue
                     edges[a, b].append(key[1])
                     outgoing[a].add(b)
                     incoming[b].add(a)
