@@ -506,7 +506,7 @@ def update_chart(shape, value):
     categories, series = value["categories"], value["series"]
     require(isinstance(categories, list) and 1 <= len(categories) <= 24
             and all(isinstance(item, str) and item for item in categories), "Invalid chart categories")
-    require(not any(item.lstrip().startswith("=") for item in categories),
+    require(not any(item.lstrip().startswith(("=", "{=")) for item in categories),
             "Chart categories must be literal text, not formulas")
     require(isinstance(series, list) and 1 <= len(series) <= 6, "Invalid chart series")
     require(isinstance(value["number_format"], str) and value["number_format"],
@@ -516,7 +516,7 @@ def update_chart(shape, value):
     for entry in series:
         require(isinstance(entry, dict) and set(entry) == {"name", "values"}, "Invalid series fields")
         require(isinstance(entry["name"], str) and entry["name"], "Series name must be text")
-        require(not entry["name"].lstrip().startswith("="),
+        require(not entry["name"].lstrip().startswith(("=", "{=")),
                 "Chart series names must be literal text, not formulas")
         values = entry["values"]
         require(isinstance(values, list) and len(values) == len(categories)

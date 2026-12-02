@@ -4,7 +4,7 @@ description: "Use when asked to create a new editable English or Hebrew PowerPoi
 license: MIT
 metadata:
   author: "Ofir Gavish"
-  version: "1.1.4"
+  version: "1.1.5"
 ---
 # Bilingual Multi-Template Deck Builder
 

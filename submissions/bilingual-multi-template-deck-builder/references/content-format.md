@@ -83,6 +83,11 @@ The format above treats `20` as a displayed `20%`; use `0%` for fractional
 values such as `0.2`. Do not reuse the sample percentages as real evidence.
 Chart categories retain their supplied chronological order, also in Hebrew.
 Repeated chart slides have independent chart parts and embedded workbooks.
+Chart categories and series names must be literal text. Labels beginning with
+`=` or `{=` after leading whitespace are rejected before replacing chart data,
+because the embedded workbook writer interprets them as formulas. Ordinary
+braces and formula-like text inside a label remain unchanged. This restriction
+does not apply to numeric series values, including negative numbers.
 Additional series receive distinct accents from the selected template's theme,
 while the first series keeps its authored style.
 Multi-series legends use native bottom layout with reserved plot space and the
