@@ -315,7 +315,7 @@ def check_manifest(manifest, operations, openapi_path):
         if auth_type not in ("None", "OAuthPluginVault", "ApiKeyPluginVault"):
             add("BLOCKER", "Runtime auth type", f"runtime {runtime.get('type')}", f"'{auth_type}' is not one of None, OAuthPluginVault, ApiKeyPluginVault", SRC_MANIFEST)
         elif auth_type != "None" and not (runtime.get("auth") or {}).get("reference_id"):
-            add("FIX", "Auth config reference", f"runtime {runtime.get('type')}", f"{auth_type} with no reference_id", SRC_MANIFEST)
+            add("BLOCKER", "Auth config reference", f"runtime {runtime.get('type')}", f"{auth_type} with no reference_id", SRC_MANIFEST)
 
     openapi_runtimes = [r for r in runtimes if r.get("type") == "OpenApi"]
     matching = match_runtimes(openapi_runtimes, openapi_path)
