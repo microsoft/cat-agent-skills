@@ -1,0 +1,10 @@
+{
+  "name": "BC Dimensions Policy Designer",
+  "description": "Turn Business Central reporting needs into a dimension policy with defaults, restrictions, tradeoffs, and sandbox validation scenarios.",
+  "platforms": ["Cowork"],
+  "tags": ["business-central", "finance", "dimensions", "configuration"],
+  "author": "Fernando Artigas",
+  "authorUrl": "https://github.com/fernandoartalf",
+  "category": "finance",
+  "version": "0.1.0"
+}

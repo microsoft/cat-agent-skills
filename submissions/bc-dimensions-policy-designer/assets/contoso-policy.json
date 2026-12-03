@@ -1,0 +1,78 @@
+{
+  "context": {
+    "company": "Contoso Synthetic",
+    "environment": "Sandbox",
+    "bcVersion": "27.0",
+    "localization": "GB",
+    "extensions": "None",
+    "snapshot": "2026-01-15T10:00:00Z",
+    "coverage": "Complete for the listed dimensions, values, defaults, priorities and combinations in these synthetic scenarios only; not a full-company export.",
+    "conventions": "All codes are strings. Empty strings are explicit blanks, not missing fields. Blank is the normalized label for an empty Value Posting setting. Scenario rule IDs define isolated checks, not complete BC posting simulations."
+  },
+  "requirements": [
+    { "id": "R01", "need": "Analyze revenue account 004000 by department; require a department on those postings.", "owner": "Finance" },
+    { "id": "R02", "need": "Classify grant revenue account 004100 as project P-CUST; ordinary retail revenue need not carry a project.", "owner": "Grant controller" },
+    { "id": "R03", "need": "Do not allow department SALES with project P-INTERNAL.", "owner": "Finance" },
+    { "id": "R04", "need": "Expose PROJECT during entry without replacing established global dimensions unless usage evidence justifies it.", "owner": "Reporting lead" },
+    { "id": "R05", "need": "Report sales by salesperson; confirm whether existing salesperson fields satisfy the reporting grain before adding a dimension.", "owner": "Sales operations" },
+    { "id": "R06", "need": "Analyze grant revenue with both PROJECT and AREA on the same entry.", "owner": "Grant controller" }
+  ],
+  "allocation": {
+    "id": "A01",
+    "global1": "DEPARTMENT",
+    "global2": "AREA",
+    "shortcuts": ["DEPARTMENT", "AREA", "", "", "", "", "", ""],
+    "usageEvidence": "Established globals; usage statistics and report/integration dependencies not supplied."
+  },
+  "dimensions": [
+    { "code": "DEPARTMENT", "blocked": false, "owner": "Finance", "values": [
+      { "code": "SALES", "type": "Standard", "blocked": false },
+      { "code": "ADMIN", "type": "Standard", "blocked": false }
+    ] },
+    { "code": "PROJECT", "blocked": false, "owner": "Grant controller", "values": [
+      { "code": "P-CUST", "type": "Standard", "blocked": false },
+      { "code": "P-INTERNAL", "type": "Standard", "blocked": false }
+    ] },
+    { "code": "AREA", "blocked": false, "owner": "Reporting lead", "values": [
+      { "code": "NORTH", "type": "Standard", "blocked": false }
+    ] }
+  ],
+  "defaults": [
+    { "id": "D01", "tableId": 18, "account": "C-100", "dimension": "DEPARTMENT", "value": "SALES", "valuePosting": "Blank", "allowedValuesFilter": "" },
+    { "id": "D02", "tableId": 27, "account": "I-100", "dimension": "DEPARTMENT", "value": "ADMIN", "valuePosting": "Blank", "allowedValuesFilter": "" },
+    { "id": "D03", "tableId": 15, "account": "004000", "dimension": "DEPARTMENT", "value": "", "valuePosting": "Code Mandatory", "allowedValuesFilter": "" },
+    { "id": "D04", "tableId": 18, "account": "C-200", "dimension": "DEPARTMENT", "value": "SALES", "valuePosting": "Same Code", "allowedValuesFilter": "" },
+    { "id": "D05", "tableId": 27, "account": "I-200", "dimension": "DEPARTMENT", "value": "ADMIN", "valuePosting": "Same Code", "allowedValuesFilter": "" },
+    { "id": "D06", "tableId": 15, "account": "004100", "dimension": "PROJECT", "value": "P-CUST", "valuePosting": "Same Code", "allowedValuesFilter": "" },
+    { "id": "D07", "tableId": 18, "account": "C-300", "dimension": "PROJECT", "value": "", "valuePosting": "No Code", "allowedValuesFilter": "" },
+    { "id": "D08", "tableId": 15, "account": "004200", "dimension": "PROJECT", "value": "", "valuePosting": "Same Code", "allowedValuesFilter": "" }
+  ],
+  "priorities": [
+    { "id": "P01", "sourceCode": "SALES", "tableId": 18, "priority": 1 },
+    { "id": "P02", "sourceCode": "SALES", "tableId": 27, "priority": 2 }
+  ],
+  "combinations": [
+    { "id": "B01", "dimension1": "DEPARTMENT", "dimension2": "PROJECT", "setting": "Limited", "blockedValuePairs": [
+      { "value1": "SALES", "value2": "P-INTERNAL" }
+    ] },
+    { "id": "B02", "dimension1": "PROJECT", "dimension2": "AREA", "setting": "Blocked", "blockedValuePairs": [] }
+  ],
+  "operationalEvidence": {
+    "id": "O01",
+    "periodicPostingAccounts": "Not supplied; do not extend mandatory rules to all G/L accounts.",
+    "historicalDimensionCoverage": "Not supplied; current defaults do not prove historical classification.",
+    "openDocumentDimensionSets": "Not supplied; inspect separately."
+  },
+  "scenarios": [
+    { "id": "S01", "requirementIds": ["R01", "R03"], "kind": "validation", "defaultIds": ["D03"], "combinationIds": ["B01"], "combinationCoverage": "complete for this check", "effective": { "DEPARTMENT": "SALES", "PROJECT": "P-CUST" } },
+    { "id": "S02", "requirementIds": ["R01"], "kind": "validation", "defaultIds": ["D03"], "combinationIds": [], "combinationCoverage": "complete for this check", "effective": { "DEPARTMENT": "" } },
+    { "id": "S03", "requirementIds": ["R01"], "kind": "candidate default only", "defaultIds": ["D01", "D02"], "priorityIds": ["P01", "P02"], "sourceCode": "SALES", "entrySequence": "Customer then item; no manual/header overrides", "combinationIds": [], "combinationCoverage": "not supplied", "effective": {} },
+    { "id": "S04", "requirementIds": ["R01"], "kind": "validation", "defaultIds": ["D04", "D05"], "priorityIds": ["P01", "P02"], "sourceCode": "SALES", "combinationIds": [], "combinationCoverage": "complete for this check", "effective": { "DEPARTMENT": "SALES" } },
+    { "id": "S05", "requirementIds": ["R03"], "kind": "validation", "defaultIds": ["D03"], "combinationIds": ["B01"], "combinationCoverage": "complete for this check", "effective": { "DEPARTMENT": "SALES", "PROJECT": "P-INTERNAL" } },
+    { "id": "S06", "requirementIds": ["R02"], "kind": "validation", "defaultIds": ["D06"], "combinationIds": [], "combinationCoverage": "complete for this check", "effective": {} },
+    { "id": "S07", "requirementIds": ["R02"], "kind": "validation", "defaultIds": ["D06", "D07"], "combinationIds": [], "combinationCoverage": "complete for this check", "effective": { "PROJECT": "P-CUST" } },
+    { "id": "S08", "requirementIds": ["R02"], "kind": "validation", "defaultIds": ["D08"], "combinationIds": [], "combinationCoverage": "complete for this check", "effective": { "PROJECT": "P-CUST" } },
+    { "id": "S09", "requirementIds": ["R02", "R06"], "kind": "validation", "defaultIds": ["D06"], "combinationIds": ["B02"], "combinationCoverage": "complete for this check", "effective": { "PROJECT": "P-CUST", "AREA": "NORTH" } },
+    { "id": "S10", "requirementIds": ["R03"], "kind": "validation", "defaultIds": ["D03"], "combinationIds": [], "combinationCoverage": "not supplied", "effective": { "DEPARTMENT": "SALES", "PROJECT": "P-INTERNAL" } }
+  ]
+}
