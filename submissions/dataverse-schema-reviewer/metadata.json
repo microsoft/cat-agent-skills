@@ -1,0 +1,12 @@
+{
+  "name": "Dataverse Schema Reviewer",
+  "description": "Audit Microsoft Dataverse table schemas, relationships, choice sets, and security boundaries against Power Platform best practices.",
+  "platforms": ["Copilot Studio", "Cowork"],
+  "tags": ["dataverse", "power-platform", "schema", "data-modeling", "architecture"],
+  "author": "sapanpatel1230",
+  "authorUrl": "https://github.com/sapanpatel1230",
+  "version": "1.0.0",
+  "createdAt": "2026-12-03",
+  "updatedAt": "2026-12-03",
+  "category": "agent-development"
+}

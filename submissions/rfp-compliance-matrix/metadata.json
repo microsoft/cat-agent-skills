@@ -1,0 +1,12 @@
+{
+  "name": "RFP Compliance Matrix",
+  "description": "Extract mandatory requirements and evaluation criteria from an RFP or RFI into a structured compliance matrix with owners and gap flags.",
+  "platforms": ["Cowork"],
+  "tags": ["rfp", "sales", "proposals", "compliance", "bid-management"],
+  "author": "sapanpatel1230",
+  "authorUrl": "https://github.com/sapanpatel1230",
+  "version": "1.0.0",
+  "createdAt": "2026-12-03",
+  "updatedAt": "2026-12-03",
+  "category": "sales"
+}
