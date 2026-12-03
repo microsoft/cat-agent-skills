@@ -9,13 +9,13 @@ A portable, end-to-end package for collecting and tracking ideas on Power Platfo
 - **Dataverse**: script that idempotently creates an `IdeaBacklog` solution and an `Idea` table (title, description, status, priority, category, submitter, business value, status notes, source, conversation ID, completed date).
 - **Copilot Studio agent**: instructions, topic and Dataverse "Add a new row" tool setup to capture ideas conversationally.
 - **Power Apps canvas app**: dashboard with status counts, search and filter, an ideas gallery, and a detail screen where owners can update status and notes.
-- **Import script and sample data** for seeding or bulk-loading ideas.
+- **Python import script and sample data** for seeding or bulk-loading ideas.
 
 ## Prerequisites
 
 - A Dataverse environment with Copilot Studio and Power Apps
 - A service principal and an existing publisher; set these environment variables: `DATAVERSE_ENV_URL`, `DATAVERSE_TENANT_ID`, `DATAVERSE_CLIENT_ID`, `DATAVERSE_CLIENT_SECRET`, `DATAVERSE_PUBLISHER_PREFIX`
-- PowerShell 7
+- Python 3.9 or newer
 
 ## Usage
 

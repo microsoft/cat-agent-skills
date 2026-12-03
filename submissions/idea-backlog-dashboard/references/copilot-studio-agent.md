@@ -67,4 +67,4 @@ beginDialog:
 Link the *Add a new row* tool node (Add a tool node after `confirm`) mapping the Topic variables to the columns above.
 
 ## Bulk/offline capture
-Export transcripts or collect ideas into JSON matching `assets/sample-ideas.json`, then run `scripts/Import-Ideas.ps1`.
+Export transcripts or collect ideas into JSON matching `assets/sample-ideas.json`, then run `python3 scripts/import_ideas.py --path assets/sample-ideas.json`.

@@ -134,8 +134,8 @@ Screens:
       - drpEditStatus:
           Control: DropDown
           Properties:
-            Items: =["New", "In Progress", "Completed"]
-            Default: =Text(varIdea.Status)
+            Items: =Choices(Ideas.Status)
+            Default: =varIdea.Status
             X: =20
             Y: =400
             Width: =220
@@ -155,9 +155,9 @@ Screens:
             Text: ="Save"
             OnSelect: |-
               =Patch(Ideas, varIdea, {
-                Status: Switch(drpEditStatus.Selected.Value, "New", 'Status (Ideas)'.New, "In Progress", 'Status (Ideas)'.'In Progress', "Completed", 'Status (Ideas)'.Completed),
+                Status: drpEditStatus.Selected,
                 'Status Notes': txtNotes.Text,
-                'Completed On': If(drpEditStatus.Selected.Value = "Completed", Today(), Blank())});
+                'Completed On': If(drpEditStatus.Selected.Name = "Completed", Today(), Blank())});
               Set(varIdea, LookUp(Ideas, Idea = varIdea.Idea));
               Notify("Saved", NotificationType.Success)
             X: =780

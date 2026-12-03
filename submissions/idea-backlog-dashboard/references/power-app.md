@@ -27,12 +27,12 @@ SortByColumns(
 ## Detail (`scrDetail`)
 - Back button: `Navigate(scrDashboard)`.
 - Shows `varIdea.Title`, `.Description`, `.'Business Value'`, `.Category`, `.Priority`, `.'Submitted By'`, `.'Submitter Email'`, `.'Status Notes'`, `Text(varIdea.'Created On', "dd mmm yyyy")`, status pill.
-- Edit controls (for owners/triage): status dropdown, notes input, Save button:
+- Edit controls (for owners/triage): status dropdown based on the Dataverse choice column, notes input, Save button:
 ```
 Patch(Ideas, varIdea, {
-  Status: Switch(drpEditStatus.Selected.Value, "New", 'Status (Ideas)'.New, "In Progress", 'Status (Ideas)'.'In Progress', "Completed", 'Status (Ideas)'.Completed),
+  Status: drpEditStatus.Selected,
   'Status Notes': txtNotes.Text,
-  'Completed On': If(drpEditStatus.Selected.Value = "Completed", Today(), Blank())});
+  'Completed On': If(drpEditStatus.Selected.Name = "Completed", Today(), Blank())});
 Set(varIdea, LookUp(Ideas, Idea = varIdea.Idea)); Notify("Saved", NotificationType.Success)
 ```
 

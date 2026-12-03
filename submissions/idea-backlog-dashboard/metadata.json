@@ -1,6 +1,6 @@
 {
   "name": "Idea Backlog Dashboard",
-  "description": "Capture ideas with a Copilot Studio agent, stores them in Dataverse, and track them by status (New, In Progress, Completed) in a Power Apps canvas dashboard with a detail view.",
+  "description": "Capture ideas with a Copilot Studio agent, store them in Dataverse, and track them by status (New, In Progress, Completed) in a Power Apps canvas dashboard with a detail view.",
   "platforms": ["Copilot Studio"],
   "tags": ["power-apps", "dataverse", "copilot-studio", "idea-management", "backlog", "dashboard"],
   "author": "Suneetha Akula",
