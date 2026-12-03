@@ -50,7 +50,10 @@
                 }
               }
             }
-          }
+          },
+          "401": { "description": "Invalid or missing Companies House API key" },
+          "429": { "description": "Rate limit exceeded (600 requests per 5 minutes)" },
+          "5XX": { "description": "Companies House service or network error" }
         }
       }
     },
@@ -118,7 +121,10 @@
               }
             }
           },
-          "404": { "description": "Company not found" }
+          "401": { "description": "Invalid or missing Companies House API key" },
+          "404": { "description": "Company not found" },
+          "429": { "description": "Rate limit exceeded (600 requests per 5 minutes)" },
+          "5XX": { "description": "Companies House service or network error" }
         }
       }
     },
@@ -159,7 +165,10 @@
               }
             }
           },
-          "404": { "description": "Not found" }
+          "401": { "description": "Invalid or missing Companies House API key" },
+          "404": { "description": "Not found" },
+          "429": { "description": "Rate limit exceeded (600 requests per 5 minutes)" },
+          "5XX": { "description": "Companies House service or network error" }
         }
       }
     },
@@ -192,7 +201,10 @@
               }
             }
           },
-          "404": { "description": "Not found" }
+          "401": { "description": "Invalid or missing Companies House API key" },
+          "404": { "description": "Not found" },
+          "429": { "description": "Rate limit exceeded (600 requests per 5 minutes)" },
+          "5XX": { "description": "Companies House service or network error" }
         }
       }
     },
@@ -225,7 +237,10 @@
               }
             }
           },
-          "404": { "description": "Not found" }
+          "401": { "description": "Invalid or missing Companies House API key" },
+          "404": { "description": "Not found" },
+          "429": { "description": "Rate limit exceeded (600 requests per 5 minutes)" },
+          "5XX": { "description": "Companies House service or network error" }
         }
       }
     },
@@ -260,7 +275,10 @@
               }
             }
           },
-          "404": { "description": "No insolvency information" }
+          "401": { "description": "Invalid or missing Companies House API key" },
+          "404": { "description": "No insolvency information" },
+          "429": { "description": "Rate limit exceeded (600 requests per 5 minutes)" },
+          "5XX": { "description": "Companies House service or network error" }
         }
       }
     },
@@ -293,7 +311,10 @@
               }
             }
           },
-          "404": { "description": "Not found" }
+          "401": { "description": "Invalid or missing Companies House API key" },
+          "404": { "description": "Not found" },
+          "429": { "description": "Rate limit exceeded (600 requests per 5 minutes)" },
+          "5XX": { "description": "Companies House service or network error" }
         }
       }
     }

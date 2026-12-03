@@ -6,7 +6,8 @@ description: Verify UK companies using the Companies House API. Use when the use
 # Companies House company verification
 
 Verify and report on UK companies using the official Companies House Public Data API
-(https://developer.company-information.service.gov.uk/). Read-only; no data is changed.
+(https://developer.company-information.service.gov.uk/). Companies House lookups are
+read-only. Dataverse writes are permitted only after explicit user request and confirmation.
 
 ## Tools used
 
