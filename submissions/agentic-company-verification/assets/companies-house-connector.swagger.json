@@ -53,7 +53,7 @@
           },
           "401": { "description": "Invalid or missing Companies House API key" },
           "429": { "description": "Rate limit exceeded (600 requests per 5 minutes)" },
-          "5XX": { "description": "Companies House service or network error" }
+          "default": { "description": "Companies House service or network error" }
         }
       }
     },
