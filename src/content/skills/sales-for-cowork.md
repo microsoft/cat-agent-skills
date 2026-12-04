@@ -14,7 +14,7 @@ createdAt: 2026-10-31
 updatedAt: 2026-11-24
 bundle: bundles/sales-for-cowork.zip
 licenseName: MIT
-licenseFile: LICENSE
+licenseFile: LICENSE.txt
 ---
 The Sales for Cowork helps sales professionals turn customer understanding into action, using people knowledge, communications, and business context to build relationships and drive business outcomes.
 
