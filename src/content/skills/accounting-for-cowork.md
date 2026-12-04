@@ -14,7 +14,7 @@ createdAt: 2026-10-31
 updatedAt: 2026-11-23
 bundle: bundles/accounting-for-cowork.zip
 licenseName: MIT
-licenseFile: LICENSE
+licenseFile: LICENSE.txt
 ---
 Reconcile accounts, prepare journal entries, analyze variances, and report results.
 
