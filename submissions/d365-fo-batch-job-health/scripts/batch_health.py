@@ -101,13 +101,20 @@ def match_columns(header: list, overrides: dict) -> dict:
             idx = names.index(norm(wanted))
             mapping[key] = idx
             used.add(idx)
+    # Exact matches for every key first, so a prefix alias of an optional column can't claim a required one.
     for key, aliases in COLUMN_ALIASES.items():
         if key in mapping:
             continue
         hit = next((names.index(a) for a in aliases if a in names and names.index(a) not in used), None)
-        if hit is None:
-            hit = next((i for a in aliases for i, n in enumerate(names)
-                        if i not in used and n.startswith(a)), None)
+        if hit is not None:
+            mapping[key] = hit
+            used.add(hit)
+    by_priority = sorted(COLUMN_ALIASES, key=lambda k: k not in REQUIRED)
+    for key in by_priority:
+        if key in mapping:
+            continue
+        hit = next((i for a in COLUMN_ALIASES[key] for i, n in enumerate(names)
+                    if i not in used and n.startswith(a)), None)
         if hit is not None:
             mapping[key] = hit
             used.add(hit)
@@ -223,7 +230,8 @@ def load_runs(path: Path, overrides: dict, dayfirst_opt: str, exclude: list, not
         if pd.isna(ws) or pd.isna(we):
             raise SystemExit(f"Could not read exclusion window {ws_raw!r} to {we_raw!r}.")
         end_or_start = df["end"].fillna(df["start"])
-        hit = (df["start"] < we) & (end_or_start > ws)
+        starts_inside = (df["start"] >= ws) & (df["start"] < we)
+        hit = starts_inside | ((df["start"] < we) & (end_or_start > ws))
         notes.append(f"Excluded {int(hit.sum())} run(s) overlapping {ws} to {we}.")
         df = df[~hit].copy()
 
@@ -231,6 +239,7 @@ def load_runs(path: Path, overrides: dict, dayfirst_opt: str, exclude: list, not
         raise SystemExit("No usable rows remain after parsing.")
     meta["rows_used"] = int(len(df))
     meta["minute_resolution"] = minute_res
+    meta["dayfirst"] = dayfirst
     return df.sort_values("start").reset_index(drop=True), meta
 
 
@@ -291,11 +300,21 @@ def job_stats(df: pd.DataFrame, window_days: float) -> pd.DataFrame:
     return stats.sort_values("total_s", ascending=False)
 
 
-def concurrency(df: pd.DataFrame, minute_res: bool, window_end: pd.Timestamp) -> pd.Series:
-    base = df["start"].min().floor("min")
+def open_runs(df: pd.DataFrame) -> pd.Series:
+    return df["end"].isna() & df["status"].isin(["Executing", "Unknown"])
+
+
+def concurrency(df: pd.DataFrame, minute_res: bool, window_start: pd.Timestamp,
+                window_end: pd.Timestamp) -> pd.Series:
+    """Jobs running per minute. Open runs extend to the window end; finished runs with no end time are left out."""
+    base = window_start.floor("min")
     n = int(math.ceil((window_end - base).total_seconds() / 60)) + 2
     if n > MAX_MINUTES:
         raise SystemExit("The export spans too long a period for minute-level analysis; filter it to a shorter range.")
+    index = pd.date_range(base, periods=n, freq="min")
+    df = df[df["end"].notna() | open_runs(df)]
+    if df.empty:
+        return pd.Series(0, index=index, dtype=np.int64)
     s_idx = ((df["start"] - base).dt.total_seconds() // 60).astype(int).to_numpy()
     ends = df["end"].fillna(window_end)
     end_s = (ends - base).dt.total_seconds().to_numpy()
@@ -305,7 +324,7 @@ def concurrency(df: pd.DataFrame, minute_res: bool, window_end: pd.Timestamp) ->
     np.add.at(diff, s_idx, 1)
     np.add.at(diff, np.minimum(e_idx, n), -1)
     conc = np.cumsum(diff)[:n]
-    return pd.Series(conc, index=pd.date_range(base, periods=n, freq="min"))
+    return pd.Series(conc, index=index)
 
 
 def collisions(df: pd.DataFrame, minute_res: bool, min_seconds: float) -> dict:
@@ -400,8 +419,8 @@ def simultaneous_companies(df: pd.DataFrame) -> pd.DataFrame:
     multi = df.groupby("description")["company"].nunique()
     for desc in multi[multi >= 2].index:
         sub = df[df["description"] == desc]
-        per_minute = sub.groupby(sub["start"].dt.floor("min"))["company"].nunique()
-        together = int(per_minute[per_minute >= 2].sum())
+        per_minute = sub.groupby(sub["start"].dt.floor("min"))["company"].agg(["nunique", "size"])
+        together = int(per_minute.loc[per_minute["nunique"] >= 2, "size"].sum())
         rows.append({"job": desc, "companies": int(multi[desc]), "runs": len(sub),
                      "simultaneous_starts": together, "simultaneous_share": together / len(sub)})
     out = pd.DataFrame(rows, columns=["job", "companies", "runs", "simultaneous_starts", "simultaneous_share"])
@@ -556,7 +575,7 @@ def build_findings(ctx: dict) -> list[dict]:
             "trigger such as business events.", polling.index)
 
     df: pd.DataFrame = ctx["df"]
-    stuck = df[(df["end"].isna()) & (df["status"].isin(["Executing", "Unknown"]))]
+    stuck = df[open_runs(df)]
     stuck = stuck[(ctx["window_end"] - stuck["start"]).dt.total_seconds() >= a.stuck_hours * 3600]
     if len(stuck):
         add("High", "Runtime", f"{len(stuck)} run(s) have been executing for over {a.stuck_hours} hours",
@@ -715,6 +734,8 @@ def main(argv=None) -> int:
     p.add_argument("--dayfirst", choices=["auto", "yes", "no"], default="auto", help="Date order in the export")
     p.add_argument("--long-run-minutes", type=float, default=60, help="p95 runtime that counts as long-running")
     p.add_argument("--stuck-hours", type=float, default=6, help="Open runs older than this are flagged")
+    p.add_argument("--as-of", metavar="DATETIME",
+                   help="When the export was taken, in the export's time zone; used to age still-executing runs")
     p.add_argument("--burst-minutes", type=int, default=15, help="Window size for error bursts")
     p.add_argument("--burst-min-jobs", type=int, default=3, help="Distinct failing jobs that make a burst")
     p.add_argument("--min-collision-seconds", type=float, default=60, help="Ignore shorter runs in collisions")
@@ -737,10 +758,28 @@ def main(argv=None) -> int:
     minute_res = meta["minute_resolution"]
     window_start = df["start"].min()
     window_end = df[["start", "end"]].max().max()
+    n_open = int(open_runs(df).sum())
+    if args.as_of:
+        as_of = parse_dt(pd.Series([args.as_of]), meta["dayfirst"]).iloc[0]
+        if pd.isna(as_of):
+            p.error(f"Could not read --as-of {args.as_of!r}.")
+        if as_of < window_end:
+            p.error(f"--as-of {fmt_ts(as_of)} is earlier than the latest timestamp in the export ({fmt_ts(window_end)}).")
+        window_end = as_of
+        if n_open:
+            notes.append(f"{n_open} still-executing run(s) were aged up to the export time {fmt_ts(as_of)}.")
+    elif n_open:
+        notes.append(f"{n_open} still-executing run(s) were aged only up to the latest timestamp in the export "
+                     f"({fmt_ts(window_end)}), so their real age may be longer and the stuck-run check may miss "
+                     "them. Re-run with --as-of set to when the export was taken.")
+    no_end = int((df["end"].isna() & ~open_runs(df)).sum())
+    if no_end:
+        notes.append(f"{no_end} finished, waiting or failed run(s) have no end time and were left out of the "
+                     "concurrency figures.")
     window_days = max((window_end - window_start).total_seconds() / 86400, 1 / 24)
 
     stats = job_stats(df, window_days)
-    conc = concurrency(df, minute_res, window_end)
+    conc = concurrency(df, minute_res, window_start, window_end)
     frame = conc.to_frame("c")
     heat = frame.groupby([frame.index.day_of_week, frame.index.hour])["c"].mean().unstack(fill_value=0.0)
     heat = heat.reindex(index=range(7), columns=range(24), fill_value=0.0)

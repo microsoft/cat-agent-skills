@@ -20,16 +20,18 @@ read its output, and turn it into a clear, prioritized answer.
    results. Expected columns: Batch job ID, Status, Job description, Actual start date/time, End
    date/time, Company, Created by, Executed by. Extra columns are ignored; title rows above the
    headers are skipped automatically.
-2. **Ask two optional questions in one message**, and proceed with defaults if the user skips them:
+2. **Ask three optional questions in one message**, and proceed with defaults if the user skips them:
    - How many batch threads the environment has in total (servers × threads per server). Pass it as
      `--threads` to enable the capacity check.
    - Any known outage or deployment windows in the period. Pass each as
      `--exclude-window "START" "END"` so incidents don't distort runtime baselines.
+   - Roughly when the export was taken, in the same time zone as the export. Pass it as
+     `--as-of "DATETIME"` so still-executing runs are aged correctly by the stuck-run check.
 3. **Run the analyzer** (one command line, so it works in any shell):
    ```
-   python scripts/batch_health.py <export file> --out batch_health_output --threads 40 --exclude-window "2026-11-11 14:00" "2026-11-11 15:00"
+   python scripts/batch_health.py <export file> --out batch_health_output --threads 40 --exclude-window "2026-11-11 14:00" "2026-11-11 15:00" --as-of "2026-11-16 09:30"
    ```
-   Drop `--threads` and `--exclude-window` when the user didn't provide them. The script needs
+   Drop `--threads`, `--exclude-window` and `--as-of` when the user didn't provide them. The script needs
    `pandas` and `numpy`, plus `openpyxl` for Excel input and the workbook output. If an import
    fails, install them with `python -m pip install pandas numpy openpyxl` and run it again.
    If it reports that it couldn't find the description, start and end columns, look at the header

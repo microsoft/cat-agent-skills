@@ -18,7 +18,7 @@ Operations settings behind the recommendations.
 | Slow runs | Runs above max(3× median, median + 5 × scaled MAD, 5 minutes) | Jobs with 5+ runs |
 | Multi-company starts | Same job starting in several companies in the same minute | 3+ companies, 50%+ of starts |
 | High-frequency jobs | Jobs averaging 96+ runs a day with a median under 1 minute | Low |
-| Stuck runs | Runs with no end time older than `--stuck-hours` (6) | High |
+| Stuck runs | Executing runs with no end time older than `--stuck-hours` (6), aged to `--as-of` or else the latest timestamp in the export | High |
 
 A job is identified by its **Job description**. The same description in several companies is
 treated as one job for runtime statistics, and split by company for failure rates.
