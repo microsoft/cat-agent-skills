@@ -53,6 +53,7 @@ STATUS_MAP = {
 SEVERITY_ORDER = {"High": 0, "Medium": 1, "Low": 2, "Info": 3}
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 MAX_MINUTES = 5_000_000
+DELIMITERS = ",;\t|"
 
 
 # --------------------------------------------------------------------------- loading
@@ -61,11 +62,23 @@ def norm(text) -> str:
     return re.sub(r"\s+", " ", str(text).replace("\ufeff", "")).strip().lower()
 
 
-def read_rows(path: Path) -> list[list]:
-    suffix = path.suffix.lower()
-    if suffix in (".xlsx", ".xlsm", ".xls"):
+def sniff_delimiter(text: str) -> str:
+    """Sniff the delimiter, skipping leading title rows that would otherwise defeat detection."""
+    lines = text[:20000].splitlines(keepends=True)
+    for skip in range(min(15, len(lines))):
+        try:
+            return csv.Sniffer().sniff("".join(lines[skip:]), delimiters=DELIMITERS).delimiter
+        except csv.Error:
+            continue
+    return ","
+
+
+def read_tables(path: Path):
+    """Yield the file as rows, once per candidate delimiter (best guess first)."""
+    if path.suffix.lower() in (".xlsx", ".xlsm", ".xls"):
         raw = pd.read_excel(path, header=None, dtype=object)
-        return [["" if pd.isna(v) else v for v in row] for row in raw.itertuples(index=False)]
+        yield [["" if pd.isna(v) else v for v in row] for row in raw.itertuples(index=False)]
+        return
     text = None
     for enc in ("utf-8-sig", "cp1252", "latin-1"):
         try:
@@ -75,11 +88,9 @@ def read_rows(path: Path) -> list[list]:
             continue
     if text is None:
         raise SystemExit(f"Could not decode {path}")
-    try:
-        dialect = csv.Sniffer().sniff(text[:20000], delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel
-    return [row for row in csv.reader(io.StringIO(text), dialect) if any(str(c).strip() for c in row)]
+    first = sniff_delimiter(text)
+    for delim in [first] + [d for d in DELIMITERS if d != first]:
+        yield [row for row in csv.reader(io.StringIO(text), delimiter=delim) if any(str(c).strip() for c in row)]
 
 
 def match_columns(header: list, overrides: dict) -> dict:
@@ -146,10 +157,14 @@ def parse_dt(series: pd.Series, dayfirst: bool) -> pd.Series:
 
 
 def load_runs(path: Path, overrides: dict, dayfirst_opt: str, exclude: list, notes: list) -> tuple[pd.DataFrame, dict]:
-    rows = read_rows(path)
-    hdr_idx, mapping = find_header(rows, overrides)
+    first_rows, hdr_idx, mapping = None, None, None
+    for rows in read_tables(path):
+        first_rows = first_rows if first_rows is not None else rows
+        hdr_idx, mapping = find_header(rows, overrides)
+        if hdr_idx is not None:
+            break
     if hdr_idx is None:
-        seen = rows[0] if rows else []
+        seen = first_rows[0] if first_rows else []
         raise SystemExit(
             "Could not find the job description, start and end columns. "
             f"First row seen: {seen}. Use --column key=Header to map them, e.g. --column start=\"Started\".")
@@ -352,11 +367,12 @@ def outliers(df: pd.DataFrame, min_seconds: float) -> pd.DataFrame:
 
 
 def error_bursts(df: pd.DataFrame, minutes: int, min_jobs: int) -> tuple[pd.DataFrame, pd.Index]:
-    errs = df[df["status"] == "Error"].copy()
+    """Group failures by when they failed (end time); failures without an end time stay in per-job stats."""
+    errs = df[(df["status"] == "Error") & df["end"].notna()].copy()
     cols = ["window_start", "jobs", "errors", "job_names"]
     if errs.empty:
         return pd.DataFrame(columns=cols), pd.Index([])
-    errs["bucket"] = errs["start"].dt.floor(f"{minutes}min")
+    errs["bucket"] = errs["end"].dt.floor(f"{minutes}min")
     rows, members = [], []
     for bucket, sub in errs.groupby("bucket"):
         names = sorted(sub["description"].unique())
@@ -679,6 +695,10 @@ def write_workbook(path: Path, ctx: dict, result: dict) -> bool:
             keep_index = name in ("Heat map", "Busiest hours")
             frame.to_excel(xl, sheet_name=name, index=keep_index)
             ws = xl.sheets[name]
+            for row in ws.iter_rows():
+                for cell in row:
+                    if cell.data_type == "f":
+                        cell.data_type = "s"
             for col in ws.columns:
                 width = max((len(str(c.value)) for c in col[:200] if c.value is not None), default=8)
                 ws.column_dimensions[col[0].column_letter].width = min(max(width + 2, 8), 60)
@@ -716,7 +736,7 @@ def main(argv=None) -> int:
     df, meta = load_runs(args.input, overrides, args.dayfirst, args.exclude_window, notes)
     minute_res = meta["minute_resolution"]
     window_start = df["start"].min()
-    window_end = max(df["end"].max(), df["start"].max())
+    window_end = df[["start", "end"]].max().max()
     window_days = max((window_end - window_start).total_seconds() / 86400, 1 / 24)
 
     stats = job_stats(df, window_days)
