@@ -1,5 +1,5 @@
 ---
-name: cosmos-db-data-modelling-advisor
+name: cosmos-db-data-modeling-advisor
 description: |
   Use this skill whenever the user asks to design, review, or improve Azure Cosmos DB NoSQL data models, partition strategies, indexes, consistency choices, or access patterns. Invoke it before proposing containers or schema designs, for entity relationship mapping, denormalization decisions, hot partition diagnosis, request-unit optimization, and migration from relational or document data models.
   Do NOT use for general Azure architecture, application implementation, SQL API query syntax without a modeling decision, or Cosmos DB operations unrelated to data modeling.
