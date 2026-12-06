@@ -1,0 +1,13 @@
+{
+  "name": "Cosmos DB Data Modeling Advisor",
+  "description": "Design and review Azure Cosmos DB NoSQL data models, partition strategies, indexing, consistency, and access patterns.",
+  "platforms": ["Cowork", "Copilot Studio", "Scout"],
+  "tags": ["cosmos-db", "data-modeling", "azure", "database", "architecture", "advisor"],
+  "author": "Suriya",
+  "authorUrl": "https://github.com/suriyars58",
+  "authorGithub": "suriyars58",
+  "version": "1.0.0",
+  "createdAt": "2026-12-06",
+  "updatedAt": "2026-12-06",
+  "category": "productivity"
+}
