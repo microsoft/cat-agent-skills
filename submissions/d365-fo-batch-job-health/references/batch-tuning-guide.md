@@ -7,7 +7,7 @@ Operations settings behind the recommendations.
 
 | Check | What it measures | Default threshold |
 | --- | --- | --- |
-| Capacity | Minutes where concurrent jobs exceed `--threads` | Medium above 2% of active minutes, High above 10% |
+| Capacity | Minutes where concurrent jobs exceed `--threads` (the most jobs running at the same instant in that minute; minute-resolution exports count a run in every minute it touches) | Medium above 2% of active minutes, High above 10% |
 | Busiest hours | Average and peak concurrent jobs per clock hour | Always reported (Info) |
 | Concentration | Share of total runtime used by the five heaviest jobs | Medium at 50% or more |
 | Busy recurring jobs | p95 runtime ÷ median gap between starts, per job | Medium at 0.5, High at 0.8 |

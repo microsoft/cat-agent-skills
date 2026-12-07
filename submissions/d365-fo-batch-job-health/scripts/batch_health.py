@@ -306,7 +306,11 @@ def open_runs(df: pd.DataFrame) -> pd.Series:
 
 def concurrency(df: pd.DataFrame, minute_res: bool, window_start: pd.Timestamp,
                 window_end: pd.Timestamp) -> pd.Series:
-    """Jobs running per minute. Open runs extend to the window end; finished runs with no end time are left out."""
+    """Jobs running per minute. Open runs extend to the window end; finished runs with no end time are left out.
+
+    Minute-resolution exports count a run in every minute it touches, since the seconds are unknown. Otherwise
+    each minute holds the most runs that were active at the same instant within it.
+    """
     base = window_start.floor("min")
     n = int(math.ceil((window_end - base).total_seconds() / 60)) + 2
     if n > MAX_MINUTES:
@@ -315,15 +319,24 @@ def concurrency(df: pd.DataFrame, minute_res: bool, window_start: pd.Timestamp,
     df = df[df["end"].notna() | open_runs(df)]
     if df.empty:
         return pd.Series(0, index=index, dtype=np.int64)
-    s_idx = ((df["start"] - base).dt.total_seconds() // 60).astype(int).to_numpy()
-    ends = df["end"].fillna(window_end)
-    end_s = (ends - base).dt.total_seconds().to_numpy()
-    e_idx = (np.floor(end_s / 60) + 1) if minute_res else np.ceil(end_s / 60)
-    e_idx = np.maximum(e_idx.astype(int), s_idx + 1)
-    diff = np.zeros(n + 1, dtype=np.int64)
-    np.add.at(diff, s_idx, 1)
-    np.add.at(diff, np.minimum(e_idx, n), -1)
-    conc = np.cumsum(diff)[:n]
+    start_s = (df["start"] - base).dt.total_seconds().to_numpy()
+    end_s = np.maximum((df["end"].fillna(window_end) - base).dt.total_seconds().to_numpy(), start_s)
+    if minute_res:
+        s_idx = (start_s // 60).astype(int)
+        e_idx = np.maximum((np.floor(end_s / 60) + 1).astype(int), s_idx + 1)
+        diff = np.zeros(n + 1, dtype=np.int64)
+        np.add.at(diff, s_idx, 1)
+        np.add.at(diff, np.minimum(e_idx, n), -1)
+        return pd.Series(np.cumsum(diff)[:n], index=index)
+
+    times = np.concatenate([end_s, start_s])
+    steps = np.concatenate([np.full(len(end_s), -1, np.int64), np.ones(len(start_s), np.int64)])
+    order = np.lexsort((steps, times))  # ends before starts at the same instant
+    times, level = times[order], np.cumsum(steps[order])
+    at_start = np.searchsorted(times, np.arange(n) * 60.0, side="right") - 1
+    conc = np.where(at_start >= 0, level[np.maximum(at_start, 0)], 0)
+    held = np.diff(times, append=np.inf) > 0
+    np.maximum.at(conc, np.minimum((times[held] // 60).astype(int), n - 1), level[held])
     return pd.Series(conc, index=index)
 
 
@@ -765,9 +778,11 @@ def main(argv=None) -> int:
             p.error(f"Could not read --as-of {args.as_of!r}.")
         if as_of < window_end:
             p.error(f"--as-of {fmt_ts(as_of)} is earlier than the latest timestamp in the export ({fmt_ts(window_end)}).")
-        window_end = as_of
         if n_open:
+            window_end = as_of
             notes.append(f"{n_open} still-executing run(s) were aged up to the export time {fmt_ts(as_of)}.")
+        else:
+            notes.append("--as-of was not used because the export has no still-executing runs to age.")
     elif n_open:
         notes.append(f"{n_open} still-executing run(s) were aged only up to the latest timestamp in the export "
                      f"({fmt_ts(window_end)}), so their real age may be longer and the stuck-run check may miss "
