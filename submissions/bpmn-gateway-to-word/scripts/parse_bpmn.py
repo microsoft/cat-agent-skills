@@ -216,9 +216,16 @@ def endpoints(path):
     return (nums[0], nums[1]), (nums[-2], nums[-1])
 
 
-def has_both_markers(path):
-    st = path.get('style', '')
-    return 'marker-start' in st and 'marker-end' in st
+def is_message_flow(cid, path):
+    """True for a message flow, identified by marker identity rather than marker presence.
+
+    bpmn-js gives sequence flows a marker-end too, and default/conditional sequence flows
+    a marker-start as well, so "has start and end markers" also matches legitimate branches.
+    Only message flows reference the `messageflow-start-*` / `messageflow-end-*` markers.
+    bpmn-js can also assign a `Flow_` id to a message flow, so the id prefix is only a fallback.
+    """
+    refs = ' '.join([path.get('style', ''), path.get('marker-start', ''), path.get('marker-end', '')])
+    return 'messageflow-' in refs or cid.startswith('MessageFlow_')
 
 
 def dist_to_box(pt, b):
@@ -310,7 +317,7 @@ def parse_svg(root):
                 if ann in notes and other in nodes:
                     nodes[other]['annotation'] = notes[ann]['text']
             continue
-        if has_both_markers(p):
+        if is_message_flow(cid, p):
             continue  # message flow: not part of the sequence-flow graph
         src, ds = nearest(a, boxes)
         tgt, dt = nearest(b, boxes)
