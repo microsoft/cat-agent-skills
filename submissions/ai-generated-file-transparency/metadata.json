@@ -1,0 +1,10 @@
+{
+  "name": "AI-Generated File Transparency",
+  "description": "Add verified AI-generated or AI-edited file properties to Word, PowerPoint, Excel, and PDF deliverables in Copilot Studio and Copilot Cowork.",
+  "platforms": ["Copilot Studio", "Cowork"],
+  "tags": ["transparency", "documents", "metadata", "file-generation"],
+  "author": "Doug",
+  "authorUrl": "https://github.com/CATDAB",
+  "version": "1.0.0",
+  "category": "productivity"
+}
