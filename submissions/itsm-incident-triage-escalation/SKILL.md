@@ -43,7 +43,7 @@ Evaluate available knowledge articles (SharePoint IT runbooks, ServiceNow KEDB):
 ### Step 4: Generate ServiceNow Incident Payload & L2 Escalation Packet
 When creating a ticket or escalating to L2:
 1. Build a JSON payload conforming strictly to `assets/servicenow-incident-payload.schema.json`.
-   - Include a deterministic `correlation_id` (UUID or session-scoped idempotency key) so retries never create duplicate ServiceNow tickets.
+   - Generate one `correlation_id` per incident (a UUID or session-scoped idempotency key), persist it, and reuse it for every retry. The field alone does not stop ServiceNow creating duplicate tickets. Retry creation automatically only through a flow that deduplicates atomically on this key and returns the existing incident for a repeated request; where that guarantee is unavailable, return the payload for a human-controlled handoff instead of retrying.
    - Populate `work_notes` with a clean AI-assisted triage summary (symptoms, CI, KB articles checked, user-attempted steps) clearly prefixed with `[AI Incident Copilot Triage]`.
 2. If escalating to L2 (P1/P2, low confidence, or failed remediation), populate the Microsoft Teams Adaptive Card template in `assets/l2-escalation-adaptive-card.json` with:
    - Incident priority badge, CI, concise 2-line diagnostic summary, attempted KB steps, and deep links to ServiceNow and the Ops Console.

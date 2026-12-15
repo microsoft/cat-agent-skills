@@ -8,7 +8,7 @@ A production-ready agent skill for **Microsoft Copilot Studio** and **Microsoft 
 | :--- | :--- |
 | `SKILL.md` | Core agent instructions, confidence thresholds, maker-checker safety rules, and 4-step triage workflow |
 | `references/severity-and-escalation-matrix.md` | Deterministic Impact × Urgency P1–P4 matrix, SLA targets, and mandatory escalation triggers |
-| `assets/servicenow-incident-payload.schema.json` | JSON Schema for idempotent ServiceNow `incident` table payloads (with `correlation_id`) |
+| `assets/servicenow-incident-payload.schema.json` | JSON Schema for ServiceNow `incident` table payloads, carrying a per-incident `correlation_id` for retry deduplication |
 | `assets/l2-escalation-adaptive-card.json` | Microsoft Teams Adaptive Card v1.5 template for actionable L2 escalation handoffs |
 | `scripts/validate_triage_packet.py` | Zero-dependency Python validator for ServiceNow triage payloads (checks schema, PII redaction, and idempotency key) |
 
