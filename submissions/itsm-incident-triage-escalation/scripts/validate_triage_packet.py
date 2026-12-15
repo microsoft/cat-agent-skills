@@ -31,19 +31,44 @@ ALLOWED_CATEGORIES = {
     "Network", "Software", "Hardware", "Identity & Access", "Collaboration", "Security", "Other",
 }
 
+SECOPS_GROUP = "SecOps-Incident-Response"
+
+# Patterns are matched against each decoded string value (see _iter_strings), never against
+# serialized JSON, where json.dumps would turn a tab or newline into an escape sequence.
 SECRET_PATTERNS = [
-    (r"Bearer\s+[A-Za-z0-9\-._~+/]+=*", "Bearer token detected"),
-    (r"(?i)(password|passwd|secret|api[_-]?key)\s*[:=]\s*\S+", "Possible credential/secret detected"),
-    (r"\b\d{3}-\d{2}-\d{4}\b", "Possible SSN/PII detected"),
+    (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9\-._~+/]+=*"), "Bearer token detected"),
+    (re.compile(r"(?i)(password|passwd|secret|api[_-]?key)\s*[:=]\s*\S+"), "Possible credential/secret detected"),
+    (re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "Possible SSN/PII detected"),
 ]
+
+# bool is a subclass of int in Python, so numeric fields must reject it explicitly.
+NUMERIC_FIELDS = {"impact", "urgency", "confidence_score"}
+
+
+def _iter_strings(value):
+    """Yield every string in a JSON value, including keys and nested citations."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield from _iter_strings(k)
+            yield from _iter_strings(v)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _iter_strings(item)
 
 
 def validate_packet(data: dict) -> list[str]:
     errors: list[str] = []
 
+    if not isinstance(data, dict):
+        return ["Payload must be a JSON object."]
+
     for field, expected_type in REQUIRED_FIELDS.items():
         if field not in data:
             errors.append(f"Missing required field: '{field}'")
+        elif field in NUMERIC_FIELDS and isinstance(data[field], bool):
+            errors.append(f"Field '{field}' must be a number, not a boolean.")
         elif not isinstance(data[field], expected_type):
             errors.append(f"Field '{field}' must be of type {expected_type}, got {type(data[field]).__name__}")
 
@@ -89,12 +114,20 @@ def validate_packet(data: dict) -> list[str]:
     if float(data["confidence_score"]) < 0.80 and not data["escalation_required"]:
         errors.append("Low confidence (< 0.80) incidents must set escalation_required=true.")
 
+    # Mandatory trigger 2 in references/severity-and-escalation-matrix.md: a security incident
+    # escalates to SecOps whatever its priority or confidence.
+    if data["category"] == "Security":
+        if not data["escalation_required"]:
+            errors.append("Security incidents must set escalation_required=true, whatever their priority or confidence.")
+        if data["assignment_group"] != SECOPS_GROUP:
+            errors.append(f"Security incidents must be assigned to '{SECOPS_GROUP}', got '{data['assignment_group']}'.")
+
     if not data["work_notes"].startswith("[AI Incident Copilot Triage]"):
         errors.append("work_notes must begin with '[AI Incident Copilot Triage]' for transparency.")
 
-    serialized = json.dumps(data)
+    strings = list(_iter_strings(data))
     for pattern, msg in SECRET_PATTERNS:
-        if re.search(pattern, serialized):
+        if any(pattern.search(s) for s in strings):
             errors.append(f"Security hygiene failure: {msg}")
 
     return errors
