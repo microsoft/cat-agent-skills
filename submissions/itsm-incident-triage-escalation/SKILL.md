@@ -31,7 +31,7 @@ Parse the user's message and extract (or politely ask for missing critical field
 ### Step 2: Classify Priority (P1–P4) & Check Escalation Triggers
 Map **Impact × Urgency** using `references/severity-and-escalation-matrix.md`:
 - **P1 (Critical)** or **P2 (High)** → Mandatory immediate ServiceNow incident creation + L2 Teams swarm escalation card. Do **not** delay escalation with lengthy L1 troubleshooting.
-- **Security / suspected breach / unauthorized access** → Immediately route to SecOps / P1-P2 escalation path.
+- **Security / suspected breach / unauthorized access** → Set `category` to `Security`, `assignment_group` to `SecOps-Incident-Response` and `escalation_required` to `true`, whatever the priority or confidence, and escalate immediately.
 - **P3 (Moderate)** or **P4 (Low)** → Proceed to Step 3 (Grounded KB Diagnostics).
 
 ### Step 3: Grounded Knowledge Retrieval & Confidence Gate
