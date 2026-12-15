@@ -76,8 +76,10 @@ def validate_packet(data: dict) -> list[str]:
         return errors
 
     allowed = set(REQUIRED_FIELDS) | {"kb_citations"}
-    for extra in sorted(set(data) - allowed):
-        errors.append(f"Unexpected field '{extra}' (schema sets additionalProperties=false).")
+    # Field names come from untrusted input, so report only how many there are, never the names.
+    extras = set(data) - allowed
+    if extras:
+        errors.append(f"{len(extras)} unexpected field(s) present (schema sets additionalProperties=false).")
 
     if data["priority"] not in ("P1", "P2", "P3", "P4"):
         errors.append("priority must be one of P1, P2, P3, P4.")
@@ -98,12 +100,16 @@ def validate_packet(data: dict) -> list[str]:
     if not (10 <= len(data["short_description"]) <= 160):
         errors.append("short_description must be between 10 and 160 characters.")
 
+    if len(data["description"].strip()) < 20:
+        errors.append("description must be at least 20 characters.")
+
     if (data["impact"], data["urgency"]) not in EXPECTED_PRIORITY:
         errors.append("impact and urgency must each be 1, 2, or 3.")
     else:
         expected_p = EXPECTED_PRIORITY[(data["impact"], data["urgency"])]
         if data["priority"] != expected_p:
-            errors.append(f"Priority mismatch: impact={data['impact']}, urgency={data['urgency']} requires '{expected_p}', got '{data['priority']}'.")
+            # impact and urgency are validated integers here; the priority value itself is not echoed.
+            errors.append(f"Priority mismatch: impact={data['impact']}, urgency={data['urgency']} requires '{expected_p}'.")
 
     if not (0.0 <= float(data["confidence_score"]) <= 1.0):
         errors.append("confidence_score must be between 0.0 and 1.0.")
@@ -114,13 +120,17 @@ def validate_packet(data: dict) -> list[str]:
     if float(data["confidence_score"]) < 0.80 and not data["escalation_required"]:
         errors.append("Low confidence (< 0.80) incidents must set escalation_required=true.")
 
+    # Mandatory trigger 3: zero verified KB/runbook matches escalates, whatever the confidence.
+    if not citations and not data["escalation_required"]:
+        errors.append("Incidents with no verified KB citations must set escalation_required=true.")
+
     # Mandatory trigger 2 in references/severity-and-escalation-matrix.md: a security incident
     # escalates to SecOps whatever its priority or confidence.
     if data["category"] == "Security":
         if not data["escalation_required"]:
             errors.append("Security incidents must set escalation_required=true, whatever their priority or confidence.")
         if data["assignment_group"] != SECOPS_GROUP:
-            errors.append(f"Security incidents must be assigned to '{SECOPS_GROUP}', got '{data['assignment_group']}'.")
+            errors.append(f"Security incidents must be assigned to '{SECOPS_GROUP}'.")
 
     if not data["work_notes"].startswith("[AI Incident Copilot Triage]"):
         errors.append("work_notes must begin with '[AI Incident Copilot Triage]' for transparency.")
