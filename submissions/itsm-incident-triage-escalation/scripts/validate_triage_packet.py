@@ -42,17 +42,26 @@ SECRET_PATTERNS = [
     (re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "Possible SSN/PII detected"),
 ]
 
+CITATION_URL = re.compile(r"^https?://\S+$")
+
 # bool is a subclass of int in Python, so numeric fields must reject it explicitly.
 NUMERIC_FIELDS = {"impact", "urgency", "confidence_score"}
 
 
 def _iter_strings(value):
-    """Yield every string in a JSON value, including keys and nested citations."""
+    """Yield every string in a JSON value, including keys and nested citations.
+
+    A key and its scalar value are also yielded together as "key: value", so a pair such as
+    {"password": "..."} is seen by the credential pattern even though key and value are
+    separate strings in the decoded JSON.
+    """
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict):
         for k, v in value.items():
             yield from _iter_strings(k)
+            if isinstance(k, str) and isinstance(v, (str, int, float)) and not isinstance(v, bool):
+                yield f"{k}: {v}"
             yield from _iter_strings(v)
     elif isinstance(value, list):
         for item in value:
@@ -89,11 +98,16 @@ def validate_packet(data: dict) -> list[str]:
         errors.append(f"category must be one of {sorted(ALLOWED_CATEGORIES)}.")
 
     citations = data.get("kb_citations", [])
+    # A citation counts as grounding evidence only with a non-blank title and an http(s) URL;
+    # otherwise an empty entry would satisfy the no-verified-KB escalation check below.
     if not isinstance(citations, list) or not all(
-        isinstance(c, dict) and isinstance(c.get("title"), str) and isinstance(c.get("url"), str)
+        isinstance(c, dict)
+        and isinstance(c.get("title"), str) and c["title"].strip()
+        and isinstance(c.get("url"), str) and CITATION_URL.match(c["url"].strip())
         for c in citations
     ):
-        errors.append("kb_citations must be a list of objects with string 'title' and 'url'.")
+        errors.append("kb_citations must be a list of objects with a non-blank 'title' and an http(s) 'url'.")
+        citations = []
 
     if len(data["correlation_id"].strip()) < 8:
         errors.append("correlation_id must be at least 8 characters for idempotency.")
