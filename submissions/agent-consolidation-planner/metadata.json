@@ -1,0 +1,11 @@
+{
+  "name": "Agent Consolidation Planner",
+  "description": "Explore your agent inventory, review governance gaps, assess functional overlap, and discover line-of-business opportunities from supplied CSV exports.",
+  "platforms": ["Cowork"],
+  "tags": ["agent-inventory", "governance", "consolidation", "agent-discovery", "csv"],
+  "author": "Alex Clark",
+  "authorUrl": "https://github.com/alexc-MSFT",
+  "version": "1.5.5",
+  "category": "agent-development",
+  "coverColor": "#5B47E0"
+}
