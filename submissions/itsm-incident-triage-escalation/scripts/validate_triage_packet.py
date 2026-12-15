@@ -37,7 +37,8 @@ SECOPS_GROUP = "SecOps-Incident-Response"
 # serialized JSON, where json.dumps would turn a tab or newline into an escape sequence.
 SECRET_PATTERNS = [
     (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9\-._~+/]+=*"), "Bearer token detected"),
-    (re.compile(r"(?i)(password|passwd|secret|api[_-]?key)\s*[:=]\s*\S+"), "Possible credential/secret detected"),
+    # The optional quote after the name catches JSON-style keys such as {"password": "..."}.
+    (re.compile(r"(?i)(password|passwd|secret|api[_-]?key)[\"']?\s*[:=]\s*\S+"), "Possible credential/secret detected"),
     (re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "Possible SSN/PII detected"),
 ]
 
