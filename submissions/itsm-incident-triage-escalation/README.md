@@ -12,6 +12,10 @@ A production-ready agent skill for **Microsoft Copilot Studio** and **Microsoft 
 | `assets/l2-escalation-adaptive-card.json` | Microsoft Teams Adaptive Card v1.5 template for actionable L2 escalation handoffs |
 | `scripts/validate_triage_packet.py` | Zero-dependency Python validator for ServiceNow triage payloads (checks schema, PII redaction, and idempotency key) |
 
+## Validator Scope
+
+`validate_triage_packet.py` is a pre-flight hygiene gate, not a data loss prevention scanner. It enforces the schema, the priority matrix and the mandatory escalation triggers, and rejects common credential shapes (bearer tokens, OAuth/OIDC tokens, JSON Web Tokens, password/secret/API-key fields, storage account keys) and US SSN-shaped numbers. Pattern matching cannot catch every secret format, so production deployments should also apply Microsoft Purview DLP to the ServiceNow and Teams channels the skill writes to.
+
 ## Example Prompts to Test
 
 1. **L1 Self-Service (P3 — Happy Path):**
