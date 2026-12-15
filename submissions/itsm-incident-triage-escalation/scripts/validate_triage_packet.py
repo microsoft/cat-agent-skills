@@ -37,8 +37,19 @@ SECOPS_GROUP = "SecOps-Incident-Response"
 # serialized JSON, where json.dumps would turn a tab or newline into an escape sequence.
 SECRET_PATTERNS = [
     (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9\-._~+/]+=*"), "Bearer token detected"),
-    # The optional quote after the name catches JSON-style keys such as {"password": "..."}.
-    (re.compile(r"(?i)(password|passwd|secret|api[_-]?key)[\"']?\s*[:=]\s*\S+"), "Possible credential/secret detected"),
+    # A credential-named key followed by a value. The optional quote after the name catches
+    # JSON-style keys such as {"password": "..."}; the token names cover a copied OAuth/OIDC
+    # response ({"access_token": "...", "token_type": "Bearer"}), where the bearer rule above
+    # cannot fire because the token and its type are separate fields.
+    (re.compile(
+        r"(?i)(password|passwd|pwd|secret|api[_-]?key|private[_-]?key|"
+        r"(?:access|refresh|id|auth|session|sas)[_-]?token|connection[_-]?string|account[_-]?key)"
+        r"[\"']?\s*[:=]\s*\S+"
+    ), "Possible credential/secret detected"),
+    # Raw token formats that need no key name: a JSON Web Token, and an Azure Storage key
+    # inside a connection string.
+    (re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*"), "JSON Web Token detected"),
+    (re.compile(r"(?i)AccountKey=[A-Za-z0-9+/=]{20,}"), "Storage account key detected"),
     (re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "Possible SSN/PII detected"),
 ]
 
