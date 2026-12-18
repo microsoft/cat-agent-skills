@@ -1,0 +1,41 @@
+{
+    "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.29/MicrosoftTeams.schema.json",
+    "manifestVersion": "1.29",
+    "version": "1.5.5",
+    "id": "7f1f28d6-e14d-40ed-a54a-3c6cb5f87077",
+    "developer": {
+        "name": "Alex Clark",
+        "websiteUrl": "https://github.com/alexc-MSFT",
+        "privacyUrl": "https://github.com/microsoft/cat-agent-skills/blob/main/submissions/agent-consolidation-planner/README.md#privacy",
+        "termsOfUseUrl": "https://github.com/microsoft/cat-agent-skills/blob/main/LICENSE"
+    },
+    "name": {
+        "short": "Agent Consolidation Planner",
+        "full": "Agent Consolidation Planner"
+    },
+    "description": {
+        "short": "Explore agents, review governance, consolidate, and discover LOB opportunities.",
+        "full": "Agent Consolidation Planner brings four focused skills to supplied Microsoft 365 agent inventory exports and optional usage reports: Agent Explorer answers questions about agents and their declared capabilities; Agent Governance Review produces evidence-backed reports and proposed remediation plans; Agent Consolidation Planner assesses overlap and migration considerations; and LOB Agent Discovery combines reusable capabilities with user-supplied business needs and owner contributions to propose line-of-business blueprints. Exact agent IDs and source references support findings. Missing usage stays unknown, and proposals never imply completed changes or permission to reuse private material. All skills are advisory and file-based. Use them in Copilot Chat or Cowork where your client supports plugin skills, Python 3, and private working files. No live Graph connection, tenant credentials, owner outreach, deployment, or governance writes are included."
+    },
+    "icons": {
+        "outline": "outline.png",
+        "color": "color.png"
+    },
+    "accentColor": "#5B47E0",
+    "permissions": [],
+    "validDomains": [],
+    "agentSkills": [
+        {
+            "folder": "skills/agent-explorer"
+        },
+        {
+            "folder": "skills/agent-governance-review"
+        },
+        {
+            "folder": "skills/agent-consolidation-planner"
+        },
+        {
+            "folder": "skills/lob-agent-discovery"
+        }
+    ]
+}
