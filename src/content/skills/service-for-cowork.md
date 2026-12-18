@@ -14,7 +14,7 @@ createdAt: 2026-10-31
 updatedAt: 2026-11-24
 bundle: bundles/service-for-cowork.zip
 licenseName: MIT
-licenseFile: LICENSE
+licenseFile: LICENSE.txt
 ---
 The Service for Cowork helps service professionals get work done faster by bringing together the people, knowledge, communications, and business context needed to resolve customer needs and drive outcomes.
 
