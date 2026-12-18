@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ServiceNow Incident Triage Payload",
+  "type": "object",
+  "required": [
+    "correlation_id",
+    "short_description",
+    "description",
+    "impact",
+    "urgency",
+    "priority",
+    "category",
+    "cmdb_ci",
+    "assignment_group",
+    "confidence_score",
+    "escalation_required",
+    "work_notes"
+  ],
+  "properties": {
+    "correlation_id": {
+      "type": "string",
+      "minLength": 8,
+      "description": "Deterministic idempotency key linking Copilot Studio session, Dataverse Triage Run, and ServiceNow incident."
+    },
+    "short_description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 160
+    },
+    "description": {
+      "type": "string",
+      "minLength": 20
+    },
+    "impact": {
+      "type": "integer",
+      "enum": [
+        1,
+        2,
+        3
+      ],
+      "description": "1 = High (Enterprise), 2 = Medium (Department), 3 = Low (Single User)"
+    },
+    "urgency": {
+      "type": "integer",
+      "enum": [
+        1,
+        2,
+        3
+      ],
+      "description": "1 = High (Blocked), 2 = Medium (Workaround), 3 = Low (Minor)"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Network",
+        "Software",
+        "Hardware",
+        "Identity & Access",
+        "Collaboration",
+        "Security",
+        "Other"
+      ]
+    },
+    "cmdb_ci": {
+      "type": "string",
+      "description": "Affected Configuration Item or service name."
+    },
+    "assignment_group": {
+      "type": "string"
+    },
+    "confidence_score": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "escalation_required": {
+      "type": "boolean"
+    },
+    "kb_citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "url"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://\\S+$"
+          }
+        }
+      }
+    },
+    "work_notes": {
+      "type": "string",
+      "description": "Must begin with '[AI Incident Copilot Triage]' and contain no raw secrets or PII."
+    }
+  },
+  "additionalProperties": false
+}
