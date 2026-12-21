@@ -1,5 +1,7 @@
 # Wild Fonts Showcase
 
+![Four font specimens from the live-generated PDF: electric-blue Rubik Glitch, acid-yellow Rubik Wet Paint, pink Rubik Beastly, and purple Rubik Puddles.](https://raw.githubusercontent.com/microsoft/cat-agent-skills/377ae399f6daa87e01494a73e8ba008f2e641d27/submissions/wild-fonts-showcase/assets/font-preview.png)
+
 Five pages of beautifully unreasonable typography: an electric cover followed
 by four original specimen posters in **Rubik Glitch**, **Rubik Wet Paint**,
 **Rubik Beastly**, and **Rubik Puddles** from Rubik Filtered. The PDF embeds
@@ -11,6 +13,10 @@ real Copilot Studio agent with the headline **STAY STRANGE** and downloaded from
 its chat canvas. Ask for that sample, or generate a fresh version with a custom
 cover headline (the renderer defaults to **TYPE GOES OFF SCRIPT**). The four
 specimen posters stay fixed so the fonts can be compared consistently.
+
+The preview above is rasterized from that downloaded PDF, so the actual font
+shapes appear inline without requiring browser font installation or custom
+Markdown styling.
 
 ## License caveats: fonts are not MIT
 
