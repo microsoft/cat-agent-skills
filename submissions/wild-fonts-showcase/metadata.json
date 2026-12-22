@@ -1,0 +1,10 @@
+{
+  "name": "Wild Fonts Showcase",
+  "description": "Generate an electric five-page PDF specimen with four bundled Rubik Filtered fonts, or download the included default showcase.",
+  "platforms": ["Copilot Studio"],
+  "tags": ["pdf", "typography", "design", "fonts"],
+  "author": "Adi Leibowitz",
+  "authorUrl": "https://github.com/adilei",
+  "version": "1.0.0",
+  "category": "productivity"
+}
