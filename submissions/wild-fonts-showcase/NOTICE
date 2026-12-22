@@ -1,0 +1,34 @@
+Wild Fonts Showcase: licensing and third-party notices
+
+Original skill instructions, Python renderer, and specimen design are supplied
+under the repository's MIT license. This does NOT relicense font software.
+
+The following unmodified static Regular TrueType fonts are redistributed:
+  Rubik Glitch
+  Rubik Wet Paint
+  Rubik Beastly
+  Rubik Puddles
+
+Copyright 2020 The Rubik Filtered Project Authors
+(https://github.com/NaN-xyz/Rubik-Filtered)
+Design attribution in Google Fonts: NaN, Luke Prowse.
+Upstream project: https://github.com/googlefonts/Rubik-Filtered
+
+Each font is licensed under the SIL Open Font License, Version 1.1.
+The complete, unaltered copyright and license text accompanies EACH font in
+assets/fonts/<family>/OFL.txt. Upstream's duplicated "https://" in those text
+files is retained verbatim. See references/font-sources.json for the pinned
+Google Fonts revision, original paths, and SHA-256 digests.
+
+Font binaries and derivatives must remain under OFL 1.1, not MIT. Retain the
+copyright notices and full OFL text when redistributing the font software.
+Do not sell fonts by themselves. Observe Reserved Font Name restrictions
+when modifying fonts, and do not imply endorsement by the authors.
+No Reserved Font Name declaration appears after the copyright statements in
+these four accompanying OFL files. This is not permission to disregard
+names reserved in other releases or additional fonts.
+
+Documents created with the fonts are not required to use OFL. The included
+assets/wild-fonts-default.pdf is an original specimen document with embedded
+font subsets, not a separately relicensed distribution of the font software.
+Embedding/subsetting does not grant permission to relicense extracted fonts.
