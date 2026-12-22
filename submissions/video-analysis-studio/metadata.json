@@ -1,0 +1,11 @@
+{
+  "name": "Video Analysis Studio",
+  "description": "Turn an existing demo recording into an evidence-backed talk track, a tightened edit, and a narrated or dubbed MP4, all grounded in what's actually on screen.",
+  "platforms": ["Cowork"],
+  "tags": ["video", "demo", "talk-track", "narration", "dubbing", "editing", "ffmpeg"],
+  "author": "Rocky Quach",
+  "authorUrl": "https://github.com/rkquach",
+  "category": "productivity",
+  "version": "1.0.0",
+  "createdAt": "2026-12-22"
+}
