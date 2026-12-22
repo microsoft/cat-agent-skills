@@ -1,0 +1,9 @@
+{
+  "name": "Business Central Change Feasibility",
+  "description": "Assess the effort, cost, risks and feasibility of a proposed Business Central change.",
+  "platforms": ["Cowork", "Copilot Studio", "Scout"],
+  "tags": ["business-central", "estimation", "risk-analysis"],
+  "author": "Fernando Artigas Alfonso",
+  "authorUrl": "https://github.com/fernandoartalf",
+  "version": "1.0.0"
+}
