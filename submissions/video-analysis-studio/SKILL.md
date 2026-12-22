@@ -23,11 +23,6 @@ Turn an existing recording into an accurate, readable, polished edited demo. Thi
 - General web browsing: use browser. Recording a new desktop workflow: use skill-recorder.
 - Changing this plugin or personal instructions: use skills.
 
-## Quick Start
-“Analyze this silent demo and give me a talk track” → inspect footage → scene evidence → timed talk-track file only.
-“Make the full package, about 100 seconds, in the same folder” → verify source parent → three versioned outputs → quality checks → verify publication and destination.
-“Redo the video and narration; find any other flaws” → editorial and visual re-audit → new script and timeline → regenerate speech and re-render, not a closing sentence patched onto old audio.
-
 ## Modes and defaults
 | Requested mode | Required output | Added speech |
 |---|---|---|
