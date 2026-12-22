@@ -1,0 +1,10 @@
+{
+  "name": "BC Posting Setup Troubleshooter",
+  "description": "Trace Business Central posting errors to configuration evidence and produce a correction proposal with sandbox retest steps.",
+  "platforms": ["Cowork"],
+  "tags": ["business-central", "finance", "posting-groups", "troubleshooting"],
+  "author": "Fernando Artigas",
+  "authorUrl": "https://github.com/fernandoartalf",
+  "category": "finance",
+  "version": "0.1.0"
+}

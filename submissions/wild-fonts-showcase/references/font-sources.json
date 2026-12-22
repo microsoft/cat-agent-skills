@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/google/fonts",
+  "revision": "ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9",
+  "upstreamProject": "https://github.com/googlefonts/Rubik-Filtered",
+  "license": "SIL Open Font License 1.1",
+  "fonts": {
+    "RubikGlitch": {
+      "path": "assets/fonts/RubikGlitch/RubikGlitch-Regular.ttf",
+      "sourcePath": "ofl/rubikglitch/RubikGlitch-Regular.ttf",
+      "sha256": "260245012483d56956269100ebece747aa95b4b67e5a9411a81a36e91f55e653"
+    },
+    "RubikWetPaint": {
+      "path": "assets/fonts/RubikWetPaint/RubikWetPaint-Regular.ttf",
+      "sourcePath": "ofl/rubikwetpaint/RubikWetPaint-Regular.ttf",
+      "sha256": "3f35d1c77219c5219826b23c2f0c72dd0eed46425a0d4fff21b8827cdce61693"
+    },
+    "RubikBeastly": {
+      "path": "assets/fonts/RubikBeastly/RubikBeastly-Regular.ttf",
+      "sourcePath": "ofl/rubikbeastly/RubikBeastly-Regular.ttf",
+      "sha256": "854c5f4bd05aae76d7830e871e2c990ea309a436072d8f0b67a796a80ec1cb18"
+    },
+    "RubikPuddles": {
+      "path": "assets/fonts/RubikPuddles/RubikPuddles-Regular.ttf",
+      "sourcePath": "ofl/rubikpuddles/RubikPuddles-Regular.ttf",
+      "sha256": "ac690b0790b890a24c54997cfc66bde14d4648cb1a914e9b8754e9023bb0d342"
+    }
+  }
+}
