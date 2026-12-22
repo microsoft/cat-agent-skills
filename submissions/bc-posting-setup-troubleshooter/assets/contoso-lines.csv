@@ -1,0 +1,9 @@
+EvidenceId,CaseId,DocumentNo,LineNo,LineType,No,GenBusPostingGroup,GenProdPostingGroup,CurrentMasterGenProdPostingGroup,LocationCode,BlankMeaning
+L01,C01,SI-001,10000,Item,I-001,DOMESTIC,WHOLESALE,WHOLESALE,BLUE,Empty cells are explicit blank values
+L02,C02,SI-002,10000,Item,I-002,DOMESTIC,RETAIL,RETAIL,BLUE,Empty cells are explicit blank values
+L03,C03,SI-003,10000,Item,I-003,DOMESTIC,PROMO,RETAIL,BLUE,Empty cells are explicit blank values
+L04,C04,SI-004,10000,Item,I-001,DOMESTIC,WHOLESALE,WHOLESALE,BLUE,Empty cells are explicit blank values
+L05,C05,SI-005,10000,Item,I-002,DOMESTIC,RETAIL,RETAIL,BLUE,Empty cells are explicit blank values
+L06,C06,SI-006,10000,Resource,R-001,DOMESTIC,SERVICES,SERVICES,,Empty cells are explicit blank values
+L07,C07,SI-007,10000,Item,I-007,DOMESTIC,STOP,STOP,BLUE,Empty cells are explicit blank values
+L08,C08,SI-008,10000,G/L Account,001000,DOMESTIC,,,BLUE,Empty cells are explicit blank values
