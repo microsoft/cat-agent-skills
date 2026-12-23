@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "note": "Template only. Nulls must be resolved from actual source and outputs before rendering.",
+  "mode": "full",
+  "source": {"item_id": null, "url": null, "parent_drive_id": null, "parent_folder_id": null, "duration_seconds": null, "has_audio": null},
+  "target": {"duration_seconds": null, "audience": "professional", "voice": "approved neutral US English synthetic", "music": false},
+  "audio_policy": {"edited": "preserve synchronized source audio or silent source", "narrated": "replace source speech; document any retained non-speech sound"},
+  "scenes": [
+    {"id": "scene-001", "source_in": null, "source_out": null, "output_in": null, "output_out": null, "observation": "", "claim_support": "", "visual_treatment": "motion", "crop": null, "narration_text": "", "audio_file": null, "measured_audio_seconds": null, "approval_or_disclosure": false}
+  ],
+  "requested_removals": [],
+  "outputs": {"talk_track": null, "edited_mp4": null, "narrated_mp4": null},
+  "qa": {"editorial": "pending", "full_decode": "pending", "audio_content": "pending", "visual_review": "pending", "removal_coverage": "not requested", "publication": "pending"}
+}
