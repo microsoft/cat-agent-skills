@@ -1,0 +1,22 @@
+{
+  "name": "Power Platform Well-Architected Reviewer",
+  "description": "Audits Power Platform and Copilot Studio architecture proposals against the 5 Well-Architected pillars and Responsible AI principles, and returns a scored, prioritised remediation plan for architecture-board or FastTrack-style reviews.",
+  "platforms": [
+    "Copilot Studio",
+    "Cowork"
+  ],
+  "tags": [
+    "well-architected",
+    "architecture-review",
+    "power-platform",
+    "copilot-studio",
+    "governance",
+    "responsible-ai"
+  ],
+  "author": "Malliga Chackaravarthi",
+  "authorUrl": "https://www.linkedin.com/in/malliga-chackaravarthi/",
+  "version": "1.1.0",
+  "category": "agent-development",
+  "createdAt": "2026-12-15",
+  "updatedAt": "2026-12-23"
+}
