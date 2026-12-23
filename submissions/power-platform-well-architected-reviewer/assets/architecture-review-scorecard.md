@@ -18,10 +18,14 @@
 | **Experience Optimization** | `_/5` | | |
 | **Responsible AI** *(`N/A` if no generative AI)* | `_/5` | | |
 
-## Draft Quality & Anti-Pattern Findings
-- **Disqualifying AI-Slop / Draft Artifacts:** `<None / List exact quotes>`
-- **Missing Hosting or System-of-Record Decisions:** `<None / List exact gaps>`
-- **Diagram & Workflow Alignment:** `<Verified 1-to-1 / List mismatches>`
+## Core Design Decisions
+
+| Decision | Status | Evidence / Gap |
+| :--- | :---: | :--- |
+| **System of record** | `Clear` / `Open` | |
+| **Hosting boundary for custom code** | `Clear` / `Open` / `N/A` | |
+| **Scenario-focused design** | `Clear` / `Open` | |
+| **Diagram and text agree** | `Yes` / `No` / `No diagram` | |
 
 ## Prioritized Remediation Plan
 
