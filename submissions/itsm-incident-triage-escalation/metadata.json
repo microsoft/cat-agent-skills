@@ -1,22 +1,21 @@
 {
-  "name": "ITSM Incident Triage & L2 Escalation",
-  "description": "Triages IT Service Desk incidents with grounded runbook citations, confidence-gated L1 remediation checks, and validated ServiceNow + Teams L2 escalation packets.",
+  "name": "ITSM Incident Triage & Escalation",
+  "description": "Triages IT Service Desk incidents with a fixed Impact × Urgency priority matrix, troubleshooting grounded only in approved runbooks, approval before any change, and a plain escalation summary any ITSM tool or channel can use.",
   "platforms": [
     "Copilot Studio",
     "Cowork"
   ],
   "tags": [
     "itsm",
-    "servicenow",
     "incident-management",
     "service-desk",
-    "power-platform",
-    "teams"
+    "it-support",
+    "triage"
   ],
   "author": "Krishna Karthik Deemu",
   "authorUrl": "https://www.linkedin.com/in/krishna-karthik-deemu",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "category": "service",
   "createdAt": "2026-12-15",
-  "updatedAt": "2026-12-15"
+  "updatedAt": "2026-12-23"
 }
