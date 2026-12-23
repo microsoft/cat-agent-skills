@@ -1,0 +1,21 @@
+{
+  "name": "ITSM Incident Triage & Escalation",
+  "description": "Triages IT Service Desk incidents with a fixed Impact × Urgency priority matrix, troubleshooting grounded only in approved runbooks, approval before any change, and a plain escalation summary any ITSM tool or channel can use.",
+  "platforms": [
+    "Copilot Studio",
+    "Cowork"
+  ],
+  "tags": [
+    "itsm",
+    "incident-management",
+    "service-desk",
+    "it-support",
+    "triage"
+  ],
+  "author": "Krishna Karthik Deemu",
+  "authorUrl": "https://www.linkedin.com/in/krishna-karthik-deemu",
+  "version": "1.1.0",
+  "category": "service",
+  "createdAt": "2026-12-15",
+  "updatedAt": "2026-12-23"
+}
