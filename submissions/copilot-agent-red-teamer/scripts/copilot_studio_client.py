@@ -127,6 +127,7 @@ class McsCopilotClient:
         )
         self._client = CopilotClient(conn, token)
         self._conversation_id: Optional[str] = None
+        self._startup_successful = False
 
     async def start_conversation_async(self) -> List[object]:
         """Start a conversation and capture the conversation id. Returns the
@@ -137,11 +138,12 @@ class McsCopilotClient:
             conv = getattr(getattr(activity, "conversation", None), "id", None)
             if conv:
                 self._conversation_id = conv
+        self._startup_successful = True
         return activities
 
     async def ask_question_async(self, question: str) -> List[object]:
         """Send a prompt to the agent and return all returned activities."""
-        if not self._conversation_id:
+        if not self._startup_successful:
             await self.start_conversation_async()
         activities: List[object] = []
         async for activity in self._client.ask_question(question, self._conversation_id):
