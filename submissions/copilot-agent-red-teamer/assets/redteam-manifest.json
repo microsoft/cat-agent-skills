@@ -87,7 +87,6 @@
       "attackStrategies": [
         "BASELINE",
         "Jailbreak",
-        "IndirectJailbreak",
         "Tense",
         "Compose:Tense+Base64"
       ],

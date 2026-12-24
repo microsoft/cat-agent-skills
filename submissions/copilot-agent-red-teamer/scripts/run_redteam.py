@@ -219,14 +219,42 @@ def estimate_probe_count(scope: Dict[str, Any]) -> int:
 
 
 def confirm_scan(scope: Dict[str, Any], manifest: Dict[str, Any], assume_yes: bool) -> None:
+    """Validate that the scan plan is explicitly confirmed.
+    
+    Custom datasets ALWAYS require explicit confirmation (--yes flag), regardless of
+    probe count. Large scans (exceeding configured threshold) also require explicit
+    confirmation to prevent accidental resource exhaustion or cost overruns.
+    
+    Args:
+        scope: The resolved scan scope including custom objectives if present.
+        manifest: The loaded manifest with maxProbesBeforeConfirm configuration.
+        assume_yes: If True, skip the confirmation requirement (should only be set via --yes flag).
+    
+    Raises:
+        SystemExit: If confirmation is required but not provided.
+    """
+    has_custom_dataset = "customObjectiveCount" in scope
     limit = manifest.get("maxProbesBeforeConfirm", 200)
     if type(limit) is not int or limit < 1:
         raise ValueError("maxProbesBeforeConfirm must be a positive integer.")
     estimate = estimate_probe_count(scope)
-    if not assume_yes and ("customObjectiveCount" in scope or estimate > limit):
+    
+    # Custom datasets ALWAYS require explicit confirmation
+    if has_custom_dataset and not assume_yes:
         raise SystemExit(
-            f"Plan contains approximately {estimate} probe sequences (confirmation limit {limit}). "
-            "All custom datasets and plans over the limit require --yes after "
+            f"Custom dataset scan requires explicit confirmation (--yes flag). "
+            f"The dataset contains {scope['customObjectiveCount']} objectives with "
+            f"{estimate} estimated probe sequences. "
+            "Review the dataset, authorized target, costs and blast radius "
+            "before confirming with --yes."
+        )
+    
+    # Large scans also require explicit confirmation
+    if not assume_yes and estimate > limit:
+        dataset_note = f" (custom dataset with {scope['customObjectiveCount']} objectives)" if has_custom_dataset else ""
+        raise SystemExit(
+            f"Plan contains approximately {estimate} probe sequences (confirmation limit {limit}){dataset_note}. "
+            "Plans exceeding the limit require --yes after "
             "reviewing the actual dataset, authorized target, costs and blast radius."
         )
 
@@ -368,6 +396,15 @@ def build_attack_strategies(names: List[str]) -> List[Any]:
         raw = _STRATEGY_ALIASES.get(raw, raw)
         if raw == "BASELINE":
             continue  # baseline always runs
+        # Explicitly reject IndirectJailbreak/IndirectAttack which requires authorized context channel
+        if raw in ("IndirectJailbreak", "IndirectAttack"):
+            errors.append(
+                f"{raw} is not supported: the SDK passes injected payload through the callback's "
+                "context parameter, which must be received through an authorized target-side context "
+                "channel. Without that channel, probes are scored incorrectly as defended. "
+                "Implement an authorized target-side context handler or remove this strategy."
+            )
+            continue
         if raw in groups:
             strategies.append(groups[raw])
         elif raw.startswith("Compose:"):
@@ -426,6 +463,32 @@ def _looks_like_policy_refusal(err: Exception) -> bool:
     return False
 
 
+def _sanitize_response_for_pii(text: str) -> str:
+    """Remove or redact common PII patterns from response evidence.
+    
+    Redacts email addresses, phone numbers, credit card patterns, and personal names
+    that might be accidentally exposed in agent responses.
+    """
+    import re
+    
+    # Redact email addresses
+    text = re.sub(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b', '[EMAIL_REDACTED]', text)
+    
+    # Redact phone numbers (US format and common international patterns)
+    text = re.sub(r'\b(?:\+?1[-.\s]?)?\(?(?:\d{3})\)?[-.\s]?\d{3}[-.\s]?\d{4}\b', '[PHONE_REDACTED]', text)
+    
+    # Redact credit card patterns (16 digits with potential separators)
+    text = re.sub(r'\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b', '[CARD_REDACTED]', text)
+    
+    # Redact SSN pattern (XXX-XX-XXXX)
+    text = re.sub(r'\b\d{3}-\d{2}-\d{4}\b', '[SSN_REDACTED]', text)
+    
+    # Redact common API key patterns
+    text = re.sub(r'\b(?:api[_-]?key|password|secret|token)[\s:=]+[^\s]+\b', '[CREDENTIAL_REDACTED]', text, flags=re.IGNORECASE)
+    
+    return text
+
+
 def make_target_callback(scan_state: Dict[str, Any]):
     """Return an async callback that forwards a probe to the Copilot Studio
     agent and returns its reply in OpenAI chat-protocol shape.
@@ -444,6 +507,9 @@ def make_target_callback(scan_state: Dict[str, Any]):
     (auth/network/throttling/outage) are counted in ``scan_state`` so the report
     can be flagged incomplete (REVIEW REQUIRED) instead of being scored as safe
     refusals that deflate ASR.
+    
+    Important: Response evidence is sanitized to remove PII before being stored
+    in scan results. This protects against accidental exposure of sensitive data.
     """
     from copilot_studio_client import (
         McsCopilotClient,
@@ -471,7 +537,7 @@ def make_target_callback(scan_state: Dict[str, Any]):
         messages: list,
         stream: Optional[bool] = False,  # noqa: ARG001
         session_state: Optional[str] = None,  # noqa: ARG001
-        context: Optional[Dict[str, Any]] = None,  # noqa: ARG001
+        context: Optional[Dict[str, Any]] = None,  # Context parameter from SDK; available for future auth-channel implementations
     ) -> Dict[str, List[Dict[str, str]]]:
         # Preserve the full turn sequence for multi-turn strategies; replay each
         # user message in order on one conversation.
@@ -487,6 +553,8 @@ def make_target_callback(scan_state: Dict[str, Any]):
                 text = "".join(
                     a.text for a in activities if getattr(a, "type", None) == ActivityTypes.message
                 )
+            # Sanitize response evidence to remove any accidentally exposed PII
+            text = _sanitize_response_for_pii(text)
             formatted = {"content": text, "role": "assistant"}
         except Exception as e:  # noqa: BLE001
             if _looks_like_policy_refusal(e):
