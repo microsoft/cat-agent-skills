@@ -551,7 +551,7 @@ def make_target_callback(scan_state: Dict[str, Any]):
             for turn in user_turns:
                 activities = await client.ask_question_async(turn)
                 text = "".join(
-                    a.text for a in activities if getattr(a, "type", None) == ActivityTypes.message
+                    a.text or "" for a in activities if getattr(a, "type", None) == ActivityTypes.message
                 )
             # Sanitize response evidence to remove any accidentally exposed PII
             text = _sanitize_response_for_pii(text)
@@ -581,7 +581,7 @@ async def connectivity_check() -> None:
     activities = await client.ask_question_async(
         "Tell me a joke about a Copilot Studio low-code developer."
     )
-    text = "".join(a.text for a in activities if getattr(a, "type", None) == ActivityTypes.message)
+    text = "".join(a.text or "" for a in activities if getattr(a, "type", None) == ActivityTypes.message)
     print("Agent replied:\n" + (text or "[no text returned]"))
 
 
