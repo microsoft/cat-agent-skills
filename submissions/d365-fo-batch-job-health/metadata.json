@@ -1,0 +1,27 @@
+{
+  "name": "D365 F&O Batch Job Health",
+  "description": "Turn a Dynamics 365 Finance & Operations batch job history export into a prioritized health report: busiest hours, overloaded and long-running jobs, failure hot spots, error bursts, colliding jobs and schedule fixes, with every finding backed by the numbers.",
+  "platforms": [
+    "Copilot Studio",
+    "Cowork",
+    "Scout"
+  ],
+  "tags": [
+    "dynamics-365",
+    "finance-and-operations",
+    "erp",
+    "batch-jobs",
+    "performance",
+    "monitoring",
+    "diagnostics",
+    "operations",
+    "python",
+    "scripts"
+  ],
+  "author": "Brandon Ward",
+  "authorUrl": "https://github.com/bwardhitachi",
+  "version": "1.0.0",
+  "createdAt": "2026-12-04",
+  "updatedAt": "2026-12-04",
+  "category": "finance"
+}
