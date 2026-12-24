@@ -14,15 +14,17 @@ Shred an RFP, RFI, or tender document into a complete, traceable compliance matr
    - Extract: Submission deadline (with timezone), delivery method/portal, page or word limits, formatting rules (font, margins, file type), required forms/certifications, and vendor Q&A deadline.
    - Present these in a **Submission Gatekeepers** summary block at the top so nothing is buried.
 
-2. **Shred and classify every requirement.**
+2. **Shred and classify every obligation individually.**
    - Load `references/compliance-matrix-template.md` and apply its **Obligation & Priority Classification** (`Mandatory`, `Scored`, `Desirable`) and **Standard Bid Categories** (`Administrative`, `Functional`, `Security & Compliance`, `SLA & Support`, `Commercial & Legal`).
-   - Assign a sequential ID (`REQ-001`, `REQ-002`, ...) and preserve the exact section/page reference from the source document.
-   - Capture evaluation weights/points wherever stated.
+   - **Keep original RFP wording verbatim** instead of paraphrasing or summarizing, so exact thresholds, metrics, and legal qualifiers remain intact.
+   - **Split multi-obligation sentences** so each distinct obligation receives its own sequential row (`REQ-001`, `REQ-002`, ...) and nothing gets missed when a single sentence asks for multiple things.
+   - Preserve the exact section/page reference from the source document and capture evaluation weights/points wherever stated.
 
-3. **Build the Compliance Matrix.**
+3. **Build the Compliance Matrix & evaluate supplied evidence.**
    - Output the Markdown table using the exact column schema from `references/compliance-matrix-template.md`:
-     `ID | Section Ref | Category | Requirement Summary | Priority | Evaluation Weight | Compliance Status | Assigned Owner | Gap / Risk Flag`
-   - Default `Compliance Status` to `TBD` unless the user supplied capability evidence.
+     `ID | Section Ref | Category | Requirement Text (Verbatim) | Priority | Evaluation Weight | Compliance Status | Assigned Owner | Response Section Ref | Gap / Risk Flag`
+   - **Compliance Status:** Default to `TBD` unless the user supplied capability evidence (e.g., product documentation, feature matrices, past RFP responses, or a list of certifications). When evidence is provided, evaluate each row using the four defined status values (`Compliant`, `Partially Compliant`, `Non-Compliant`, `TBD`) and note any partial gaps or missing evidence in `Gap / Risk Flag`.
+   - **Response Section Ref:** Populate with the corresponding section/heading if the user provided a proposal outline or draft; otherwise default to `TBD` so the bid team can track where each requirement is answered.
    - Offer a downloadable/copyable CSV block if the matrix exceeds 15 rows or if the user asks for Excel/SharePoint import.
 
 4. **Compile Red Flags & Vendor Q&A Log.**
@@ -30,8 +32,8 @@ Shred an RFP, RFI, or tender document into a complete, traceable compliance matr
 
 ## Guardrails
 
-- Never paraphrase away mandatory constraints (numbers, SLAs, certifications, deadlines); keep exact thresholds intact.
-- Do not mark any requirement as `Compliant` unless the user provided company capability evidence—default to `TBD`.
+- Keep original RFP wording verbatim—never paraphrase away mandatory constraints (numbers, SLAs, certifications, deadlines), and split compound obligations into separate rows.
+- Never infer `Compliant` or `Partially Compliant` without explicit capability evidence supplied by the user—default `Compliance Status` to `TBD`.
 
 ## Tone
 
