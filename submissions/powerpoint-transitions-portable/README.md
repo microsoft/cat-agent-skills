@@ -1,14 +1,14 @@
 # PowerPoint Transitions — Portable
 
-**[Download the portable skill ZIP (v1.0.2)](https://github.com/OfirGavish/copilot-skills/raw/67364a1a7373235ae39d7baedbff38f5bab7e97c/packages/powerpoint-transitions-portable.zip)** for Cowork, Microsoft Scout, or an agent using the Microsoft Copilot harness in Copilot Studio. The skill name is `powerpoint-transitions-portable`. This is not a ZIP of the repository or the [original Copilot in PowerPoint edition](https://github.com/OfirGavish/copilot-skills/tree/d713699f0bcb56b89cf989b076344384959c968d/.github/skills/powerpoint-transitions).
-
 ## Install
+
+Open **PowerPoint Transitions — Portable** in the [CAT Agent Skills gallery](https://microsoft.github.io/cat-agent-skills/) and select **Download bundle (.zip)** on the skill page. CAT generates this ZIP from the reviewed submission files. Use that same bundle for all three hosts:
 
 | CAT host | Steps |
 |---|---|
-| Cowork | **Plugins > Add > Upload**. Upload the ZIP unchanged, then start a fresh task and select `powerpoint-transitions-portable`. |
-| Microsoft Scout | Extract the contents to `~/.copilot/skills/powerpoint-transitions-portable/` so `SKILL.md` is directly inside. Use a fresh local conversation with Python and access to a local `.pptx`. |
-| Copilot Studio | In an unpublished Microsoft Copilot-harness agent, choose **Build > Skills > Add skill > Upload a skill**. Upload the complete ZIP and test in a fresh **Preview** chat. No publishing is necessary. |
+| Cowork | Choose **Plugins > Add > Upload** and upload the gallery ZIP without extracting it. Start a fresh task and select `powerpoint-transitions-portable`. |
+| Microsoft Scout | Extract the gallery ZIP into `~/.copilot/skills/powerpoint-transitions-portable/` so `SKILL.md` is directly inside. Start a fresh local conversation with Python and access to a local `.pptx`. |
+| Copilot Studio | In an unpublished Microsoft Copilot-harness agent, choose **Build > Skills > Add skill > Upload a skill**. Upload the gallery ZIP without extracting it and test in a fresh **Preview** chat. No publishing is necessary. |
 
 If you previously installed `powerpoint-transitions`, keep or remove it independently. Do not overwrite that folder or rename the old ZIP. Choose the **portable** skill explicitly when both are available.
 
@@ -25,5 +25,5 @@ The Python 3.9+ editor uses the standard library. The host needs access to the *
 ## Validation and release scope
 
 - **This portable edition (1.0.2):** eleven regression tests passed against the packaged editor. Repeated text or pictures no longer appear unique just because some shapes have duplicate internal names; unrelated, genuinely unique pairs can still be matched. The suite also covers explicit Morph chains, shared layouts, mode isolation, and opt-in RTL text preservation. [Source and reproducible tests](https://github.com/OfirGavish/copilot-skills/tree/67364a1a7373235ae39d7baedbff38f5bab7e97c/.github/skills/powerpoint-transitions-portable).
-- **Cowork and Microsoft Scout:** the author tested the [1.0.1 portable ZIP](https://github.com/OfirGavish/copilot-skills/raw/162d0f004b1e16159ab541474f2a30cdca9b8444/packages/powerpoint-transitions-portable.zip) in both hosts and confirmed it worked.
+- **Cowork and Microsoft Scout:** the author tested portable version 1.0.1 in both hosts and confirmed it worked.
 - **Copilot Studio:** the recorded live Preview test used the predecessor editor. A Studio run with this exact portable ZIP has not been confirmed.
