@@ -1,0 +1,5 @@
+Quote Number,Quote Name,Product Name,Quantity,List Price,Sales Price,Discount,Total Price,Currency
+00000101,Coho annual plan,Platform licence,20,250.00,200.00,10.00%,"3,600.00",USD
+00000102,Proseware support,Support plan,1,"4,000.00","4,000.00",10.00%,"3,600.00",USD
+00000103,VanArsdel mix,Platform licence,10,250.00,250.00,,"2,500.00",USD
+00000103,VanArsdel mix,Onboarding,1,,900.00,,900.00,USD

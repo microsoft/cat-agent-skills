@@ -1,0 +1,10 @@
+(Do Not Modify) Quote Product,Quote,Existing Product,Write-In Product,Product type,Unit,Quantity,Price Overridden,Price Per Unit,Volume Discount,Manual Discount,Tax,Extended Amount,Currency
+L-001,Contoso renewal,Seat licence,,Product,Each,50,Override Price,80.00,0.00,200.00,,"3,800.00",US Dollar
+L-002,Fabrikam rollout,Handheld scanner,,Product,Each,200,Use Default,40.00,4.00,0.00,,"7,200.00",US Dollar
+L-003,Northwind expansion,Label printer,,Product,Each,10,Use Default,500.00,0.00,600.00,880.00,"5,280.00",US Dollar
+L-004,Adventure Works pilot,Label printer,,Product,Each,4,Use Default,500.00,0.00,0.00,,"2,000.00",US Dollar
+L-005,Adventure Works pilot,,Custom dashboard,Product,Each,1,Override Price,"1,500.00",0.00,0.00,,"1,500.00",US Dollar
+L-006,Tailspin bundle,Starter bundle,,Bundle,Each,2,Use Default,600.00,0.00,0.00,,"1,200.00",US Dollar
+L-007,Tailspin bundle,Handheld scanner,,Required Bundle Product,Each,10,Use Default,40.00,,,,400.00,US Dollar
+L-008,Litware Europe,Seat licence,,Product,Each,100,Override Price,63.00,0.00,0.00,,"6,300.00",Euro
+L-009,Wingtip store,Label printer,,Product,Each,2,Use Default,500.00,0.00,0.00,,"1,000.00",US Dollar
