@@ -43,4 +43,4 @@ and `sample-price-list.csv` (Dynamics layout), or `sample-salesforce-quote-lines
 - **Custom pricing:** if your CRM calculates prices with its own plug-in or a CPQ package, quotes that don't add up the
   standard way are reported as not checked.
 
-Python 3.8 or later. CSV needs nothing else; `.xlsx` files need `openpyxl`. Runs offline and changes nothing in the CRM.
+Python 3.9 or later. CSV needs nothing else; `.xlsx` files need `openpyxl`. Runs offline and changes nothing in the CRM.
