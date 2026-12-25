@@ -184,19 +184,22 @@ def load(path, kind, overrides, lines=None):
                                "Rename or remove one so the right one is used.")
     unused = [n for i, n in enumerate(best["names"])
               if i not in best["found"].values() and "discount" in n and "(base)" not in n]
-    records, single = [], 0
+    records, gap = [], False
     for offset, row in enumerate(best["rows"][best["at"] + 1:], best["at"] + 2):
-        filled = sum(1 for c in row if text(c))
-        if filled <= 1:  # blank rows and one-cell report footers
-            single += filled
+        filled = [text(c).lstrip("\0").split("\0")[0] for c in row if text(c)]
+        if not filled:
+            gap = True
             continue
         record = {f: text(row[i]) if i < len(row) else "" for f, i in best["found"].items()}
         for field in set(record) - NUMERIC[kind]:
             record[field] = record[field].lstrip("\0").split("\0")[0]
-        record["_row"] = offset
+        # A single cell below a blank row or a total is a report footer, unless it names a quote.
+        footer = gap and len(filled) == 1
+        gap = footer or bool(TOTAL_ROW.fullmatch(key(filled[0])))
+        record.update(_row=offset, _text=filled[0], _footer=footer)
         records.append(record)
     return {"label": best["label"], "delimiter": best["delimiter"], "records": records, "unused": unused,
-            "single": single, "fields": set(best["found"]), "source": (path.resolve(), best["label"])}
+            "fields": set(best["found"]), "source": (path.resolve(), best["label"])}
 
 
 # ------------------------------------------------------------- reading numbers
@@ -223,24 +226,19 @@ def decimal_mark(tables):
     for kind, table in tables.items():
         seen, grouped = set(), set()
         for field in sorted(NUMERIC[kind] & table["fields"]):
-            values = [split_money(r[field])[0] for r in table["records"] if not r[field].startswith("\0")]
-            short = any(re.fullmatch(r"\d{1,3}", v) and int(v) for v in values)
-            for digits in values:
-                commas, dots = digits.count(","), digits.count(".")
-                if commas and dots:
-                    seen.add("," if digits.rfind(",") > digits.rfind(".") else ".")
-                elif commas > 1 or dots > 1:
-                    seen.add("." if commas else ",")
-                elif commas or dots:
-                    mark, other = (",", ".") if commas else (".", ",")
-                    whole, rest = digits.split(mark)
-                    if len(rest) != 3 or whole in ("", "0") or len(whole) > 3 or field == "pct":
-                        seen.add(mark)  # as a thousands mark this is malformed, or over 100%
-                    else:
-                        unclear.setdefault(kind, digits)
-                        # "1,250" beside "950" is not a column with three fixed decimals.
-                        if short and rest.endswith("0"):
-                            grouped.add(other)
+            cells = [r[field] for r in table["records"] if not r[field].startswith("\0")]
+            short = any(re.fullmatch(r"\d{1,3}", d) and int(d) for d in (split_money(c)[0] for c in cells))
+            for raw in cells:
+                read = {m: number(raw, m) for m in ".,"}
+                read = {m: v for m, v in read.items() if v not in (None, "bad") and (field != "pct" or v <= 100)}
+                if len(read) == 1:
+                    seen |= set(read)
+                elif len(set(read.values())) == 2:
+                    digits = split_money(raw)[0]
+                    unclear.setdefault(kind, digits)
+                    # "1,250" beside "950" is not a column with three fixed decimals.
+                    if short and digits.endswith("0"):
+                        grouped.add("." if "," in digits else ",")
         if len(seen) > 1:
             raise InputProblem(f"{table['label']}: some numbers use a decimal comma and others a decimal "
                                "point. Say which is right with --decimal comma or --decimal point.")
@@ -279,7 +277,7 @@ def number(raw, mark):
         return None
     digits, negative, _, _ = split_money(raw)
     group = "," if mark == "." else "."
-    if group in digits and not re.match(r"^\d{1,3}(%s\d{2,3})*%s\d{3}(%s\d*)?$"
+    if group in digits and not re.match(r"^[1-9]\d{0,2}(%s\d{2,3})*%s\d{3}(%s\d*)?$"
                                         % ((re.escape(group),) * 2 + (re.escape(mark),)), digits):
         return "bad"
     try:
@@ -316,9 +314,16 @@ def rounding(currency):
     return Fraction(1, 2) if code(currency or "") in WHOLE else CENT / 2
 
 
-def percent_or_fraction(value, raw, what):
-    if value and value <= 1 and "%" not in raw:
+def percentage(raw, mark, what, proven):
+    """A percent off. proven: a CRM total will show whether 0.15 means 0.15% or 15%."""
+    value = optional(number(raw, mark), what)
+    if value and split_money(raw)[3]:
+        raise NotChecked(f"{what} is an amount of money, not a percent")
+    if value and value > 100:
+        raise NotChecked(f"{what} is over 100%")
+    if value and value <= 1 and "%" not in raw and not proven:
         raise NotChecked(f"{what} could be a fraction or a percent, and no CRM total confirms it")
+    return value
 
 
 def code(currency):
@@ -356,15 +361,13 @@ def list_price(line, get, prices, context):
         # The name only counts when one side has no product code.
         field = "code" if line.get("code") and row.get("code") else "product"
         same = line.get(field) and key(line[field]) == key(row.get(field))
-        ours, theirs = context["currency"], row["_currency"]
-        # A currency, unit or price list stated on one side only is a conflict too.
-        pairs = {"unit": (line.get("unit"), row.get("unit")),
-                 "price list": (context["price_list"], row.get("price_list"))}
-        clash = None in (ours, theirs) or one_currency([ours, theirs]) is None or any(
-            key(a) != key(b) for a, b in pairs.values())
+        # Each of these must be stated by both sides or by neither. "$" alone does not say which dollar.
+        ours, theirs = (code(c or "") for c in (context["currency"], row["_currency"]))
+        pairs = {"unit": (key(line.get("unit")), key(row.get("unit"))), "currency": (ours, theirs),
+                 "price list": (key(context["price_list"]), key(row.get("price_list")))}
+        clash = row["_currency"] is None or any(a != b for a, b in pairs.values())
         if same:
-            pairs["currency"] = (ours, theirs)
-            one_sided |= {name for name, (a, b) in pairs.items() if bool(a) != bool(b)}
+            one_sided |= {n for n, (a, b) in pairs.items() if (a in SHARED or not a) != (b in SHARED or not b)}
         if same and not clash:
             matches.append(row["_amount"])
     if not matches:
@@ -386,19 +389,18 @@ def read_line(line, mark):
         raise NotChecked("zero or negative quantity or price (credit or return)")
     volume = optional(get("volume"), "volume discount")
     manual = optional(get("manual"), "manual discount")
-    pct = optional(get("pct"), "line discount")
-    if pct is not None and pct > 100:
-        raise NotChecked("line discount is over 100%")
+    totals = []
+    if get("total") is not None:
+        totals.append(required(get("total"), "total price"))
+    if get("extended") is not None:
+        totals.append(required(get("extended"), "extended amount") - (optional(get("tax"), "tax") or 0))
+    if len(set(totals)) > 1:
+        raise NotChecked("the line has two CRM totals that disagree")
+    stated = totals[0] if totals else None
+    pct = percentage(line.get("pct", ""), mark, "line discount", totals)
 
     after_volume = (price - (volume or 0)) * qty
     net = after_volume * (1 - Fraction(pct or 0) / 100) - (manual or 0)
-
-    if get("total") is not None:
-        stated = required(get("total"), "total price")
-    elif get("extended") is not None:
-        stated = required(get("extended"), "extended amount") - (optional(get("tax"), "tax") or 0)
-    else:
-        stated = None
     return {"get": get, "qty": qty, "price": price, "volume": volume, "manual": manual, "pct": pct,
             "after_volume": after_volume, "net": net, "stated": stated}
 
@@ -417,7 +419,6 @@ def check_line(line, mark, prices, context, salesforce):
         needed = present | (amounts if amounts & present and not salesforce else {"pct"})
         if any(values[f] is None for f in needed):
             raise NotChecked("a discount is blank and there is no line total to confirm it is zero")
-        percent_or_fraction(pct, line.get("pct", ""), "line discount")
     if net < 0:
         raise NotChecked("line total is negative")
 
@@ -466,7 +467,7 @@ def check_quote(lines, header, mark, header_mark, prices, limits, scope, salesfo
             problems.append(f"row {line['_row']} ({name}): {why}")
 
     net = detail = sum((d["net"] for d in done), Fraction(0))
-    slack = rounding(context["currency"])
+    slack, stated = rounding(context["currency"]), None
     if not problems:
         try:
             if not done:
@@ -475,7 +476,7 @@ def check_quote(lines, header, mark, header_mark, prices, limits, scope, salesfo
                 stated = number(header.get("net", ""), header_mark)
                 stated = None if stated is None else required(stated, "quote total")
                 if not salesforce:  # Salesforce's quote Discount only restates the lines
-                    pct = optional(number(header.get("pct", ""), header_mark), "quote discount (%)")
+                    pct = percentage(header.get("pct", ""), header_mark, "quote discount", stated is not None)
                     amount = optional(number(header.get("amount", ""), header_mark), "quote discount amount")
                     if stated is None:
                         if pct is None or amount is None:
@@ -484,7 +485,6 @@ def check_quote(lines, header, mark, header_mark, prices, limits, scope, salesfo
                         if pct and amount:
                             raise NotChecked("the quote has a percent and an amount discount, and no Total "
                                              "Pre-Freight Amount to confirm how they combine")
-                        percent_or_fraction(pct, header["pct"], "quote discount")
                     net = detail - detail * Fraction(pct or 0) / 100 - (amount or 0)
                 if stated is not None:
                     if abs(net - stated) > slack * len(done):
@@ -508,7 +508,8 @@ def check_quote(lines, header, mark, header_mark, prices, limits, scope, salesfo
     priced = [d for d in done if d["list"]]
     deepest = min(priced, key=lambda d: d["net"] * share / d["list"])
     result.update(
-        checked=True, list=listed, net=net, given_away=listed - net, real=1 - net / listed,
+        checked=True, total_matched=stated is not None,
+        list=listed, net=net, given_away=listed - net, real=1 - net / listed,
         shown=1 - net / quoted if quoted else None,
         price_cut=listed - quoted, volume=sum(d["volume"] for d in done),
         line=sum(d["line"] for d in done), quote=detail - net,
@@ -650,31 +651,26 @@ def run(args):
     revision = "revision" in lines["fields"] and (quotes is None or "revision" in quotes["fields"])
 
     def quote_key(record):
-        return key(record[by]), key(record["revision"]) if revision else ""
+        # Quotes without a number stay apart from each other.
+        return key(record[by]) or record["_row"], key(record["revision"]) if revision else ""
 
-    groups, notes = {}, []
-    skipped = lines["single"] + (quotes["single"] if quotes else 0)
-    for line in lines["records"]:
-        named = line.get("product") or line.get("code") or line.get("write_in")
-        words = [key(w) for w in (line[by], named) if w]
-        if words and all(TOTAL_ROW.fullmatch(w) for w in words):
-            skipped += 1
-            continue
-        if not line[by]:
-            if named or line["qty"]:
-                raise InputProblem(f"{lines['label']} row {line['_row']} has no quote. Export with the quote on "
+    known = {key(r[by]) for t in (lines, quotes) if t for r in t["records"] if r[by] and not r["_footer"]}
+
+    groups, headers, notes, aside = {}, {}, [], []
+    for table, target in ((lines, groups), (quotes, headers)):
+        for row in table["records"] if table else []:
+            named = row.get("product") or row.get("code") or row.get("write_in")
+            words = [key(w) for w in (row[by], named) if w]
+            total = words and all(TOTAL_ROW.fullmatch(w) for w in words)
+            if table is lines and not row[by] and not total and (named or row["qty"]):
+                raise InputProblem(f"{lines['label']} row {row['_row']} has no quote. Export with the quote on "
                                    "every row (in a Salesforce report, details only).")
-            skipped += 1
-            continue
-        groups.setdefault(quote_key(line), []).append(line)
-    if not groups:
+            if total or row["_footer"] and key(row[by]) not in known or table is lines and not row[by]:
+                aside.append(f"{table['label']} row {row['_row']} ({cell(row['_text'])})")
+            else:
+                target.setdefault(quote_key(row), []).append(row)
+    if not groups and not headers:
         raise InputProblem(f"{lines['label']}: no quote lines found under the header row.")
-    headers = {}
-    for row in quotes["records"] if quotes else []:
-        if TOTAL_ROW.fullmatch(key(row[by])):
-            skipped += 1
-            continue
-        headers.setdefault(quote_key(row), []).append(row)
 
     results = []
     for name in list(groups) + [h for h in headers if h not in groups]:
@@ -685,14 +681,14 @@ def run(args):
                 "no lines for this quote in the lines file; export its lines, or leave it out of the quotes file"]}
         elif quotes and len(found) != 1:
             result = {"checked": False, "currency": "", "reasons": [
-                "not in the quotes file, or its row there is empty" if not found else
+                "not in the quotes file" if not found else
                 f"{len(found)} quotes or revisions share this name; export Quote ID and Revision ID in both files"]}
         else:
             result = check_quote(group, found[0] if found else None, marks["lines"], marks.get("quotes"),
                                  prices, limits, args.limit_applies_to, args.salesforce)
         label = group[0].get("quote_name") or group[0][by] or "(no quote number)"
         if by == "quote_id" and label != group[0][by]:
-            label = f"{group[0][by]} {label}"
+            label = f"{group[0][by]} {label}".strip()
         if revision and group[0]["revision"]:
             label += " rev " + group[0]["revision"]
         result.update(name=label, status=found[0].get("status", "") if len(found) == 1 else "")
@@ -701,15 +697,18 @@ def run(args):
     bundled = sum(r.get("bundle_rows", 0) for r in results)
     if bundled:
         notes.append(f"{bundled} required bundle product row(s) left out: the bundle line carries their price.")
-    if not quotes or "net" not in quotes["fields"]:
-        notes.append("No quote totals were given, so missing or repeated lines cannot be detected.")
+    unproven = sum(r["checked"] and not r["total_matched"] for r in results)
+    if unproven:
+        notes.append(f"{unproven} checked quote(s) have no CRM quote total, so missing or repeated lines there "
+                     "cannot be detected.")
     for table in tables.values():
         if table["unused"]:
             notes.append(f"{table['label']}: discount columns not used: {', '.join(cell(u) for u in table['unused'])}.")
     if by == "quote_name" and not quotes:
         notes.append("Lines were grouped by quote name; two quotes with the same name would be merged.")
-    if skipped:
-        notes.append(f"{skipped} total or footer row(s), or rows with a single value, skipped.")
+    if aside:
+        notes.append(f"{len(aside)} total or footer row(s) not read as quotes: {', '.join(aside[:10])}"
+                     + (", and more in the --json file." if len(aside) > 10 else "."))
     if args.no_quote_discount and not args.salesforce:
         notes.append("Quote-level discounts were not read: run with --no-quote-discount.")
     if args.salesforce:
@@ -721,7 +720,8 @@ def run(args):
     print(report(results, limits, args.limit_applies_to, notes))
     if args.json:
         payload = {"limits": [{"name": n, "up_to_percent": float(p)} for n, p in limits],
-                   "limit_applies_to": args.limit_applies_to, "quotes": [plain(r) for r in results], "notes": notes}
+                   "limit_applies_to": args.limit_applies_to, "quotes": [plain(r) for r in results], "notes": notes,
+                   "rows_not_read_as_quotes": aside}
         Path(args.json).write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
 

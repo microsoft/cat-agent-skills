@@ -56,6 +56,7 @@ approval and why. The script does all the arithmetic. `<skill_dir>` below is the
      (price cut below list, volume, line, quote-level).
    - The other checked quotes, grouped by the approver they need. Mention a line whose own discount falls in a higher
      approver's range than its quote.
+   - Any row the notes list as a total or footer that looks like a quote number.
    - Every quote under "Not checked", including quotes without any lines, with its reason and the column or file that would settle it. A write-in
      product has no list price in any export: say the quote needs a manual review.
    - Totals per currency, the notes that limit the result, and that approvals already given are not in the export.

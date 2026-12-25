@@ -41,17 +41,22 @@ Discounts are applied one after the other, never added: 20% then 10% is 28%.
 - The lines don't add up to the CRM's own line total or quote total, for example because lines are missing.
 - The price list has no match, or several different matches. Product codes are compared when both files have them;
   the name is used only when one side has no code. Currency, unit and price list must each be stated in both files, or
-  in neither.
-- The quote is in the quotes file but none of its lines are in the lines file.
+  in neither. A bare "$" in one file does not match USD or CAD in the other.
+- The quote is in the quotes file but none of its lines are in the lines file, even if its row holds only the number.
+- A line holds only the quote number, or its two CRM totals disagree.
+- The percent column holds an amount of money.
 - Write-in products, credits and returns, or the same line exported twice.
 - Two currencies on one quote. The Currency column, codes and signs in the amounts, and Excel currency formats must
   all agree. "$" fits any dollar or peso.
 - Several quotes or revisions share the name used to match the files.
 - A discount of 1 or less without a "%" sign, when no CRM total shows whether 0.15 means 0.15% or 15%.
 
+Every quote in either file is listed as checked or not checked. Total rows, and single cells below a blank or total row
+(report footers), are not quotes; the notes list them.
+
 ## Decimal point or comma
 
-The mark is taken from numbers that can only be read one way, such as `1,250.00` or `99.5`. If a file has none, these
+The mark is taken only from cells that are numbers under one reading and not the other, such as `1,250.00` or `99.5`. If a file has none, these
 decide: a line that matches its CRM total under one reading only, a column that mixes `1,250` with `950`, or the other
 files of the export. If nothing settles it, the script stops and asks.
 
