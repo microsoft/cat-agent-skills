@@ -49,7 +49,7 @@ FIELDS = {
         "pct": ["quote discount (%)"],
         "amount": ["quote discount amount"],
         "net": ["total pre-freight amount", "total price"],
-        "price_list": ["price list"],
+        "price_list": ["price list", "price book", "price book name"],
         "currency": ["currency", "total price currency", "currency iso code"],
         "status": ["status"],
     },
@@ -342,32 +342,37 @@ def one_currency(found):
 
 
 def list_price(line, get, prices, context):
-    """The list price per unit, or the reason why it is not known."""
+    """Return (list price per unit, where it came from)."""
     if get("list") is not None:
-        return required(get("list"), "list price")
+        return required(get("list"), "list price"), "list price column"
     if key(line.get("select")) == "write in" or (line.get("write_in") and not line.get("product")):
         raise NotChecked("write-in product, so there is no list price")
     if key(line.get("overridden")) in ("use default", "no", "false"):
-        return required(get("price"), "price")
+        return required(get("price"), "price"), "price not overridden"
     if prices is None:
         raise NotChecked("list price is blank or was overridden; add the price list or price book export")
-    matches = []
+    matches, one_sided = [], set()
     for row in prices:
         # The name only counts when one side has no product code.
         field = "code" if line.get("code") and row.get("code") else "product"
         same = line.get(field) and key(line[field]) == key(row.get(field))
         ours, theirs = context["currency"], row["_currency"]
         # A currency, unit or price list stated on one side only is a conflict too.
-        clash = None in (ours, theirs) or one_currency([ours, theirs]) is None or any(key(a) != key(b) for a, b in (
-            (line.get("unit"), row.get("unit")), (context["price_list"], row.get("price_list"))))
+        pairs = {"unit": (line.get("unit"), row.get("unit")),
+                 "price list": (context["price_list"], row.get("price_list"))}
+        clash = None in (ours, theirs) or one_currency([ours, theirs]) is None or any(
+            key(a) != key(b) for a, b in pairs.values())
+        if same:
+            pairs["currency"] = (ours, theirs)
+            one_sided |= {name for name, (a, b) in pairs.items() if bool(a) != bool(b)}
         if same and not clash:
             matches.append(row["_amount"])
     if not matches:
-        raise NotChecked("not found in the price list for this product, unit, currency and price list; "
-                         "each of these must be stated in both files, or in neither")
+        raise NotChecked("not found in the price list for this product, unit, currency and price list" + (
+            f"; only one side states the {' and '.join(sorted(one_sided))}" if one_sided else ""))
     if len(set(matches)) > 1:
         raise NotChecked("several different list prices match; add price list, unit and currency columns")
-    return required(matches[0], "price list amount")
+    return required(matches[0], "price list amount"), "price list"
 
 
 def read_line(line, mark):
@@ -416,10 +421,10 @@ def check_line(line, mark, prices, context, salesforce):
     if net < 0:
         raise NotChecked("line total is negative")
 
-    unit_list = list_price(line, get, prices, context)
+    unit_list, source = list_price(line, get, prices, context)
     if unit_list < 0 or (unit_list == 0 and price > 0):
         raise NotChecked("list price is zero or negative")
-    return {"list": unit_list * qty, "quoted": price * qty, "net": net,
+    return {"list": unit_list * qty, "quoted": price * qty, "net": net, "source": source,
             "volume": (volume or 0) * qty, "line": after_volume - net,
             "product": line.get("product") or line.get("code") or "", "row": line["_row"]}
 
@@ -508,7 +513,8 @@ def check_quote(lines, header, mark, header_mark, prices, limits, scope, salesfo
         price_cut=listed - quoted, volume=sum(d["volume"] for d in done),
         line=sum(d["line"] for d in done), quote=detail - net,
         deepest={"product": deepest["product"], "row": deepest["row"],
-                 "discount": 1 - deepest["net"] * share / deepest["list"]})
+                 "discount": 1 - deepest["net"] * share / deepest["list"]},
+        sources=sorted({d["source"] for d in done}))
     order = ["none"] + [n for n, _ in limits] + ["above every limit"]
     parts = [(listed, quoted, net, slack * len(done))]
     if scope == "line":
@@ -706,6 +712,8 @@ def run(args):
         notes.append(f"{skipped} total or footer row(s), or rows with a single value, skipped.")
     if args.no_quote_discount and not args.salesforce:
         notes.append("Quote-level discounts were not read: run with --no-quote-discount.")
+    if args.salesforce:
+        notes.append("Read as a Salesforce export: a quote Discount only restates the lines, so it was not applied.")
     marked = {tables[k]["label"]: m for k, m in marks.items() if tables[k]["delimiter"]}
     if marked:
         notes.append("Decimal mark: " + ", ".join(f"{n} {'comma' if m == ',' else 'point'}"

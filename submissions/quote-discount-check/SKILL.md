@@ -19,7 +19,7 @@ approval and why. The script does all the arithmetic. `<skill_dir>` below is the
    | Source | Quote lines (required) | Also needed |
    |---|---|---|
    | Dynamics 365 Sales | Quote, Existing Product, Write-In Product, Product type, Unit, Quantity, Price Overridden, Price Per Unit, Volume Discount, Manual Discount, Tax, Extended Amount, Currency | Quotes: Name, Price List, Quote Discount (%), Quote Discount Amount, Total Pre-Freight Amount, Currency, Status. Price list items, if any price was overridden: Price List, Product, Unit, Amount, Currency |
-   | Salesforce | Quote Number, Product Name, Quantity, List Price, Sales Price, Discount, Total Price, Currency | Optional quotes file with Quote Number and Total Price, to prove no line is missing. Price book entries, if a line has no List Price: Product Name, List Price, Currency |
+   | Salesforce | Quote Number, Product Name, Quantity, List Price, Sales Price, Discount, Total Price, Currency | Optional quotes file with Quote Number and Total Price, to prove no line is missing. Price book entries, if a line has no List Price: Product Name, List Price, Currency. Add Price Book Name only if the quotes file has Price Book |
 
    Add Quote ID and Revision ID to both Dynamics files when quotes have revisions. If a column taken from the related
    quote has a longer heading, map it, for example `--column lines.quote_id="<heading>"`.
