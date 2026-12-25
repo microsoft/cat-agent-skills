@@ -27,7 +27,9 @@ Discounts are applied one after the other, never added: 20% then 10% is 28%.
 - Required Bundle Product rows are skipped, because [the bundle line carries the price](https://learn.microsoft.com/dynamics365/sales/pricing-product-bundles).
 - "(Base)" columns are ignored.
 
-**Salesforce** ([quote line item](https://developer.salesforce.com/docs/platform/object-reference/references/standard-objects/object-quotelineitem.html), [quote](https://developer.salesforce.com/docs/platform/object-reference/references/standard-objects/object-quote.html))
+**Any other spreadsheet** is read the same way as Dynamics, so it needs a quotes file or `--no-quote-discount`.
+
+**Salesforce** ([quote line item](https://developer.salesforce.com/docs/platform/object-reference/references/standard-objects/object-quotelineitem.html), [quote](https://developer.salesforce.com/docs/platform/object-reference/references/standard-objects/object-quote.html)), only with `--salesforce`
 
 - Discount on a line is a percent off **Sales Price**, not List Price.
 - Discount on the quote only restates the line discounts, so it is never applied again.
@@ -38,12 +40,14 @@ Discounts are applied one after the other, never added: 20% then 10% is 28%.
 - A discount cell is blank and no CRM total proves that it is zero.
 - The lines don't add up to the CRM's own line total or quote total, for example because lines are missing.
 - The price list has no match, or several different matches. Product codes are compared when both files have them;
-  the name is used only when one side has no code. The currency must be stated in both files, or in neither.
+  the name is used only when one side has no code. Currency, unit and price list must each be stated in both files, or
+  in neither.
 - The quote is in the quotes file but none of its lines are in the lines file.
 - Write-in products, credits and returns, or the same line exported twice.
 - Two currencies on one quote. The Currency column, codes and signs in the amounts, and Excel currency formats must
   all agree. "$" fits any dollar or peso.
 - Several quotes or revisions share the name used to match the files.
+- A discount of 1 or less without a "%" sign, when no CRM total shows whether 0.15 means 0.15% or 15%.
 
 ## Decimal point or comma
 
@@ -55,6 +59,8 @@ files of the export. If nothing settles it, the script stops and asks.
 
 - "Rep" as a limit name means the rep needs nobody's approval up to that percent.
 - A limit is "up to and including". The comparison uses exact fractions, so 20.004% is over a 20% limit even though
-  it is shown as 20.00%. A difference of one cent or less is treated as rounding.
-- CRM totals may differ from the calculated ones by two cents, or one cent per line on long quotes. If the CRM total
-  has no cents, up to one whole unit per line is allowed, but never more than 0.1% of the total.
+  it is shown as 20.00%.
+- Rounding explains at most half a cent per line, both here and against a limit. For currencies without cents, such as
+  JPY, it is half a unit, and the file must state the currency. Anything larger is "not checked".
+- Within that margin the CRM's own total is the one that is reported and compared with the limits.
+- Totals exported in whole dollars or euros don't match when cents were dropped. Export them with cents.

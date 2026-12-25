@@ -34,13 +34,17 @@ approval and why. The script does all the arithmetic. `<skill_dir>` below is the
    python3 <skill_dir>/scripts/quote_discount.py quote-lines.csv --quotes quotes.csv --price-list price-list.csv --limit "Manager=10" --limit "Director=20" --limit "VP=30"
    ```
 
+   For a Salesforce export, add `--salesforce`: `quote-lines.csv --salesforce --limit "Manager=10"`. The script does not
+   guess the CRM. Leave it out for Dynamics and for any other spreadsheet.
+
    Use `python` if `python3` is not found. Leave out the files you don't have; `--price-list` takes the price list
    items or price book entries. Limits mean "up to and including". Add `--limit-applies-to line` if each
    line must respect the limit. The report shows at most 50 checked quotes; add `--json <file>` to get all of them.
 4. **If it stops with "Input needs attention"**, fix that one thing and run again:
    - A column has another name: `--column lines.price="Our price"` (also `quotes.` and `prices.`).
    - A number such as `1.250` could be 1,250 or 1.25: show it to the user and ask, then `--decimal comma` or `--decimal point`.
-   - The quotes export is missing: ask for it. Use `--no-quote-discount` only if the user confirms that no quote
+   - More than one sheet fits: ask which one is right, and save it as its own file.
+   - The quotes export is missing: add `--salesforce` if the lines come from Salesforce, otherwise ask for it. Use `--no-quote-discount` only if the user confirms that no quote
      has a discount on the whole quote.
 5. **Answer in this order:**
    - How many quotes were checked, and how many need a higher approver than their entered discount suggests.
