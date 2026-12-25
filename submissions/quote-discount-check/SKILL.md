@@ -34,8 +34,12 @@ approval and why. The script does all the arithmetic. `<skill_dir>` below is the
    python3 <skill_dir>/scripts/quote_discount.py quote-lines.csv --quotes quotes.csv --price-list price-list.csv --limit "Manager=10" --limit "Director=20" --limit "VP=30"
    ```
 
-   For a Salesforce export, add `--salesforce`: `quote-lines.csv --salesforce --limit "Manager=10"`. The script does not
-   guess the CRM. Leave it out for Dynamics and for any other spreadsheet.
+   For a Salesforce export, add `--salesforce`. The script does not guess the CRM. Leave it out for Dynamics and for any
+   other spreadsheet:
+
+   ```
+   python3 <skill_dir>/scripts/quote_discount.py quote-lines.csv --salesforce --limit "Manager=10" --limit "Director=20" --limit "VP=30"
+   ```
 
    Use `python` if `python3` is not found. Leave out the files you don't have; `--price-list` takes the price list
    items or price book entries. Limits mean "up to and including". Add `--limit-applies-to line` if each
