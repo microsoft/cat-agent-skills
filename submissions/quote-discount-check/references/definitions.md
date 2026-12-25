@@ -20,7 +20,8 @@ Discounts are applied one after the other, never added: 20% then 10% is 28%.
 - Volume Discount is an amount **per unit**. Manual Discount is an amount for the **whole line**.
 - Net line = (Price Per Unit − Volume Discount) × Quantity − Manual Discount. Extended Amount also includes Tax, so
   tax is taken out before the two are compared.
-- Quote Discount (%) applies to the sum of the lines after line discounts. Quote Discount Amount comes off as well.
+- Quote Discount (%) applies to the sum of the lines after line discounts. Quote Discount Amount comes off as well. When a quote
+  has both, the result is accepted only if it matches Total Pre-Freight Amount.
 - Price Overridden = Use Default: Price Per Unit is the list price. Override Price: the list price comes from the
   price list items file, matched on product, unit, price list and currency.
 - Required Bundle Product rows are skipped, because [the bundle line carries the price](https://learn.microsoft.com/dynamics365/sales/pricing-product-bundles).

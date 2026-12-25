@@ -141,7 +141,8 @@ def load(path, kind, overrides):
     best = None
     for label, rows, delimiter in sheets(path):
         for number, row in enumerate(rows[:30]):
-            names = [key(c) for c in row]
+            # A column taken from the parent quote may be labelled "Quote ID (Quote) (Quote)".
+            names = [re.sub(r"( \(quote\))+$", "", key(c)) for c in row]
             found = {}
             for field, options in aliases.items():
                 hit = next((o for o in options if o in names), None)
@@ -180,7 +181,7 @@ def split_money(raw):
     """Return (digits with marks, negative?, percent?, currency hint)."""
     value = raw.replace("\u00a0", " ").replace("\u202f", " ").replace("\u2212", "-").strip()
     hint = next((code for sign, code in SYMBOLS.items() if sign in value), "")
-    code = re.match(r"^([A-Z]{3})\b|\b([A-Z]{3})$", value)
+    code = re.search(r"^([A-Z]{3})(?![A-Za-z])|(?<![A-Za-z])([A-Z]{3})$", value)
     if code:
         hint = code.group(1) or code.group(2)
         value = value.replace(hint, "", 1)
@@ -390,10 +391,14 @@ def check_quote(lines, header, mark, header_mark, prices, limits, scope, salesfo
                     if stated is None and (pct is None or amount is None):
                         raise NotChecked("a quote-level discount is blank and there is no "
                                          "Total Pre-Freight Amount to confirm it is zero")
+                    if stated is None and pct and amount:
+                        raise NotChecked("the quote has a percent and an amount discount, and no Total "
+                                         "Pre-Freight Amount to confirm how they combine")
                     off = detail * Fraction(pct or 0) / 100 + (amount or 0)
                 if stated is not None and not agrees(detail - off, stated, len(done)):
                     raise NotChecked(f"lines and quote discount give {money(detail - off)} but the CRM total "
-                                     f"before freight and tax is {money(stated)}; lines may be missing")
+                                     f"before freight and tax is {money(stated)}; lines may be missing, or the "
+                                     "CRM prices this quote in its own way")
             if off > detail:
                 raise NotChecked("quote discount is larger than the lines")
         except NotChecked as why:
@@ -462,8 +467,8 @@ def report(results, limits, scope, notes):
                 "|" + "---|" * (15 if limits else 13)]
         for r in checked[:SHOWN_ROWS]:
             row = [cell(r["name"]), cell(r["status"]) or "-", r["currency"] or "not stated", money(r["list"]),
-                   money(r["net"]), money(r["given_away"]), percent(r["real"]), percent(r["shown"]), money(r["price_cut"]),
-                   money(r["volume"]), money(r["line"]), money(r["quote"]),
+                   money(r["net"]), money(r["given_away"]), percent(r["real"]), percent(r["shown"]),
+                   money(r["price_cut"]), money(r["volume"]), money(r["line"]), money(r["quote"]),
                    f"{cell(r['deepest']['product'])} {percent(r['deepest']['discount'])}"]
             if limits:
                 row += [cell(r["needs"]), cell(r["shown_needs"])]
