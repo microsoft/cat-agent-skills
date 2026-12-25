@@ -24,7 +24,7 @@ Discounts are applied one after the other, never added: 20% then 10% is 28%.
   has both, the result is accepted only if it matches Total Pre-Freight Amount.
 - Price Overridden = Use Default: Price Per Unit is the list price. Override Price: the list price comes from the
   price list items file, matched on product, unit, price list and currency.
-- Required Bundle Product rows are skipped, because [the bundle line carries the price](https://learn.microsoft.com/dynamics365/sales/pricing-product-bundles).
+- Required Bundle Product rows are skipped (unless they are a write-in or a return), because [the bundle line carries the price](https://learn.microsoft.com/dynamics365/sales/pricing-product-bundles).
 - "(Base)" columns are ignored.
 
 **Any other spreadsheet** is read the same way as Dynamics, so it needs a quotes file or `--no-quote-discount`.
@@ -36,7 +36,8 @@ Discounts are applied one after the other, never added: 20% then 10% is 28%.
 
 ## When a quote is "not checked"
 
-- A quantity, price or list price is blank, or not a number.
+- A quantity, price or list price is blank, zero or not a number. A free line (price and total zero) is fine if it has a
+  list price.
 - A discount cell is blank and no CRM total proves that it is zero.
 - The lines don't add up to the CRM's own line total or quote total, for example because lines are missing.
 - The price list has no match, or several different matches. Product codes are compared when both files have them;
@@ -45,9 +46,12 @@ Discounts are applied one after the other, never added: 20% then 10% is 28%.
 - The quote is in the quotes file but none of its lines are in the lines file, even if its row holds only the number.
 - A line holds only the quote number, or its two CRM totals disagree.
 - The percent column holds an amount of money.
-- Write-in products, credits and returns, or the same line exported twice.
-- Two currencies on one quote. The Currency column, codes and signs in the amounts, and Excel currency formats must
-  all agree. "$" fits any dollar or peso.
+- Write-in products, also when they have a list price or stand on a bundle row.
+- Credits and returns: a negative quantity or price, written as `-80`, `80-` or `(80)`.
+- The same line exported twice.
+- A line discount or quote discount over 100%, or larger than the amount it comes off.
+- Two currencies on one quote. The Currency column, codes and signs in the amounts, and the text in Excel number formats
+  must all agree. "$" fits any dollar or peso, "¥" yen or yuan, and "kr" any krone or krona.
 - Several quotes or revisions share the name used to match the files.
 - A discount of 1 or less without a "%" sign, when no CRM total shows whether 0.15 means 0.15% or 15%.
 

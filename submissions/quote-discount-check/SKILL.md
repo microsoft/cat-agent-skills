@@ -43,7 +43,8 @@ approval and why. The script does all the arithmetic. `<skill_dir>` below is the
 
    Use `python` if `python3` is not found. Leave out the files you don't have; `--price-list` takes the price list
    items or price book entries. Limits mean "up to and including". Add `--limit-applies-to line` if each
-   line must respect the limit. The report shows at most 50 checked quotes; add `--json <file>` to get all of them.
+   line must respect the limit. Each table in the report shows at most 50 quotes; add
+   `--json <file>` to get all of them.
 4. **If it stops with "Input needs attention"**, fix that one thing and run again:
    - A column has another name: `--column lines.price="Our price"` (also `quotes.` and `prices.`).
    - A number such as `1.250` could be 1,250 or 1.25: show it to the user and ask, then `--decimal comma` or `--decimal point`.
@@ -58,7 +59,7 @@ approval and why. The script does all the arithmetic. `<skill_dir>` below is the
      approver's range than its quote.
    - Any row the notes list as a total or footer that looks like a quote number.
    - Every quote under "Not checked", including quotes without any lines, with its reason and the column or file that would settle it. A write-in
-     product has no list price in any export: say the quote needs a manual review.
+     product has no list price to compare with, even if someone typed one in: say the quote needs a manual review.
    - Totals per currency, the notes that limit the result, and that approvals already given are not in the export.
 
 Read `references/definitions.md` when the user questions a number or asks how a field was read.

@@ -74,14 +74,23 @@ NUMERIC = {
 }
 PARENT = {"quote_id", "quote_name", "revision", "currency"}  # may be exported as "Quote ID (Quote) (Quote)"
 SHOWN_ROWS = 50
-SYMBOLS = {"€": "EUR", "£": "GBP", "₹": "INR", "$": "$", "¥": "¥"}
 SHARED = {"$": {"USD", "CAD", "AUD", "NZD", "SGD", "HKD", "TWD", "MXN", "ARS", "CLP", "COP"},
-          "¥": {"JPY", "CNY"}}  # signs that several currencies use
-NAMES = {"us dollar": "USD", "euro": "EUR", "pound sterling": "GBP", "british pound": "GBP", "indian rupee": "INR",
+          "¥": {"JPY", "CNY"}, "KR": {"SEK", "NOK", "DKK", "ISK"}}  # signs that several currencies use
+NAMES = {"€": "EUR", "£": "GBP", "₹": "INR", "₩": "KRW", "₫": "VND", "₺": "TRY", "₽": "RUB", "₪": "ILS",
+         "zł": "PLN",
+         "kč": "CZK", "us$": "USD", "c$": "CAD", "ca$": "CAD", "a$": "AUD", "au$": "AUD", "nz$": "NZD",
+         "hk$": "HKD", "s$": "SGD", "mx$": "MXN", "nt$": "TWD", "r$": "BRL",
+         "us dollar": "USD", "euro": "EUR", "pound sterling": "GBP", "british pound": "GBP", "indian rupee": "INR",
          "canadian dollar": "CAD", "australian dollar": "AUD", "new zealand dollar": "NZD", "singapore dollar": "SGD",
          "hong kong dollar": "HKD", "mexican peso": "MXN", "japanese yen": "JPY", "yen": "JPY", "chinese yuan": "CNY",
          "swiss franc": "CHF", "swedish krona": "SEK", "norwegian krone": "NOK", "danish krone": "DKK",
          "polish zloty": "PLN", "brazilian real": "BRL", "south african rand": "ZAR"}
+CURRENCY_SIGN = "$¢£¥฿\u20a0-\u20cf"
+WORD = re.compile(rf"[A-Z]{{1,2}}\$|[{CURRENCY_SIGN}]|[^\W\d_]+")
+# The text an Excel number format shows: [$EUR-407], "EUR", \E\U\R or a bare code or sign. The rest is layout.
+FORMAT = re.compile(rf'\[\$([^\]-]*)[^\]]*\]|"([^"]*)"|\\(.)|([A-Z]{{3}}|[{CURRENCY_SIGN}])|\[[^\]]*\]|[_*].|.')
+AMOUNT = re.compile(r"([^\d.,]*)([\d.,]+(?:[eE][+-]?\d{1,2})?)([^\d.,]*)")
+NEGATIVE = {("", ""): False, ("+", ""): False, ("-", ""): True, ("", "-"): True, ("(", ")"): True, ("-(", ")"): True}
 TOTAL_ROW = re.compile(r"(grand |sub ?)?totals?\s*:?\s*(\(.*\))?")
 
 
@@ -115,15 +124,14 @@ def sheets(path):
                 for cell in row:
                     value = cell.value
                     if isinstance(value, (int, float)) and not isinstance(value, bool):
-                        style = re.sub(r"\[\$-[^\]]*\]", "", cell.number_format or "")
+                        style = cell.number_format or ""
                         # A percent-formatted 0.15 is 15%. A quoted "%" is only text.
-                        percent = "%" in re.sub(r'"[^"]*"|\\.', "", style)
+                        percent = "%" in re.sub(r'"[^"]*"|\\.|\[[^\]]*\]', "", style)
                         number = Decimal(repr(value)) * (100 if percent else 1)
                         value = format(number, "f") + ("%" if percent else "")
-                        # "\0" marks a real number (no decimal-mark guess) and carries the format's currency.
-                        signs = re.findall(r"\[\$([A-Z]{3})\b", style)
-                        signs += re.findall("[€£₹¥$]", style.replace("[$", "["))
-                        value = "\0" + value + "\0" + " ".join(signs)
+                        # "\0" marks a real number (no decimal-mark guess) and carries the format's own text.
+                        shown = FORMAT.sub(lambda m: next((g for g in m.groups() if g), " "), style)
+                        value = "\0" + value + "\0" + shown
                     cells.append(value)
                 rows.append(cells)
             yield f"{path.name} [{sheet.title}]", rows, None
@@ -207,17 +215,18 @@ def load(path, kind, overrides, lines=None):
 def split_money(raw):
     """Return (digits with marks, negative?, percent?, every currency code and sign)."""
     if raw.startswith("\0"):
-        digits, signs = raw[1:].split("\0")
-        return digits.strip("-%"), "-" in digits, "%" in digits, [SYMBOLS.get(s, s) for s in signs.split()]
-    value = raw.replace("\u00a0", " ").replace("\u202f", " ").replace("\u2212", "-").strip()
-    hints = [code for sign, code in SYMBOLS.items() if sign in value]
-    code = re.search(r"^([A-Z]{3})(?![A-Za-z])|(?<![A-Za-z])([A-Z]{3})$", value)
-    if code:
-        hints.append(code.group(1) or code.group(2))
-        value = value.replace(hints[-1], "", 1)
-    percent = "%" in value
-    value = re.sub(r"[€£₹$¥%\s']", "", value)
-    return value.strip("-()"), "-" in value or "(" in value, percent, hints
+        digits, shown = raw[1:].split("\0")
+        return digits.strip("-%"), "-" in digits, "%" in digits, [code(w) for w in WORD.findall(shown)]
+    value = re.sub("[\u2010-\u2015\u2212\ufe63\uff0d]", "-", raw)
+    value = re.sub(r"(?<=\d)[ '’](?=\d{3}(?!\d))", "", value)  # 12 000 and 12'000
+    parts = AMOUNT.fullmatch(value)
+    around = (parts[1], parts[3]) if parts else ("", "")
+    words = [w for a in around for w in WORD.findall(a)]
+    signs = tuple(re.sub(r"[\s%]", "", WORD.sub("", a)) for a in around)
+    known = all(re.fullmatch("[A-Z]{3}", w) or key(w) in NAMES or code(w) in SHARED for w in words)
+    if not parts or not known or signs not in NEGATIVE:
+        return "", False, False, []
+    return parts[2], NEGATIVE[signs], "%" in value, [code(w) for w in words]
 
 
 def decimal_mark(tables):
@@ -350,8 +359,6 @@ def list_price(line, get, prices, context):
     """Return (list price per unit, where it came from)."""
     if get("list") is not None:
         return required(get("list"), "list price"), "list price column"
-    if key(line.get("select")) == "write in" or (line.get("write_in") and not line.get("product")):
-        raise NotChecked("write-in product, so there is no list price")
     if key(line.get("overridden")) in ("use default", "no", "false"):
         return required(get("price"), "price"), "price not overridden"
     if prices is None:
@@ -378,6 +385,14 @@ def list_price(line, get, prices, context):
     return required(matches[0], "price list amount"), "price list"
 
 
+def manual_review(line, mark):
+    """Lines no price list can judge. Looked at first, on bundle rows as well."""
+    if line.get("write_in") or key(line.get("select")).replace("-", " ") == "write in":
+        raise NotChecked("write-in product, so there is no list price to compare with; review it by hand")
+    if any(v not in (None, "bad") and v < 0 for v in (number(line[f], mark) for f in ("qty", "price"))):
+        raise NotChecked("negative quantity or price (credit or return)")
+
+
 def read_line(line, mark):
     """Read the numbers on a line, its net, and the CRM's own total before tax."""
     def get(field):
@@ -386,7 +401,7 @@ def read_line(line, mark):
     qty = required(get("qty"), "quantity")
     price = required(get("price"), "price")
     if qty <= 0 or price < 0:
-        raise NotChecked("zero or negative quantity or price (credit or return)")
+        raise NotChecked("zero or negative quantity or price")
     volume = optional(get("volume"), "volume discount")
     manual = optional(get("manual"), "manual discount")
     totals = []
@@ -458,9 +473,10 @@ def check_quote(lines, header, mark, header_mark, prices, limits, scope, salesfo
         problems.append("these lines belong to several quotes or revisions; export Quote ID and Revision ID "
                         "in both files")
     for line in lines:
-        if key(line.get("type")) == "required bundle product":
-            continue  # Dynamics does not charge for these; the bundle line carries the price
         try:
+            manual_review(line, mark)
+            if key(line.get("type")) == "required bundle product":
+                continue  # Dynamics does not charge for these; the bundle line carries the price
             done.append(check_line(line, mark, prices, context, salesforce))
         except NotChecked as why:
             name = line.get("product") or line.get("write_in") or line.get("code") or "line"
