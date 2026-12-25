@@ -77,8 +77,7 @@ SHOWN_ROWS = 50
 SHARED = {"$": {"USD", "CAD", "AUD", "NZD", "SGD", "HKD", "TWD", "MXN", "ARS", "CLP", "COP"},
           "¥": {"JPY", "CNY"}, "KR": {"SEK", "NOK", "DKK", "ISK"}}  # signs that several currencies use
 NAMES = {"€": "EUR", "£": "GBP", "₹": "INR", "₩": "KRW", "₫": "VND", "₺": "TRY", "₽": "RUB", "₪": "ILS",
-         "zł": "PLN",
-         "kč": "CZK", "us$": "USD", "c$": "CAD", "ca$": "CAD", "a$": "AUD", "au$": "AUD", "nz$": "NZD",
+         "zł": "PLN", "kč": "CZK", "us$": "USD", "c$": "CAD", "ca$": "CAD", "a$": "AUD", "au$": "AUD", "nz$": "NZD",
          "hk$": "HKD", "s$": "SGD", "mx$": "MXN", "nt$": "TWD", "r$": "BRL",
          "us dollar": "USD", "euro": "EUR", "pound sterling": "GBP", "british pound": "GBP", "indian rupee": "INR",
          "canadian dollar": "CAD", "australian dollar": "AUD", "new zealand dollar": "NZD", "singapore dollar": "SGD",
@@ -125,7 +124,7 @@ def sheets(path):
                     value = cell.value
                     if isinstance(value, (int, float)) and not isinstance(value, bool):
                         style = cell.number_format or ""
-                        # A percent-formatted 0.15 is 15%. A quoted "%" is only text.
+                        # A percent-formatted 0.15 is 15%. A quoted "%" is only text: 0.5 is shown as 0.5%.
                         percent = "%" in re.sub(r'"[^"]*"|\\.|\[[^\]]*\]', "", style)
                         number = Decimal(repr(value)) * (100 if percent else 1)
                         value = format(number, "f") + ("%" if percent else "")
