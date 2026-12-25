@@ -349,8 +349,8 @@ def list_price(line, get, prices, context):
         clash = any(a and b and key(a) != key(b) for a, b in (
             (line.get("unit"), row.get("unit")), (context["price_list"], row.get("price_list"))))
         ours, theirs = context["currency"], row["_currency"]
-        if None in (ours, theirs) or bool(ours) != bool(theirs) or one_currency([ours, theirs]) is None:
-            clash = True  # also when only one side states its currency
+        if None in (ours, theirs) or one_currency([ours, theirs]) is None:
+            clash = True  # a currency stated on one side only ("" against "USD") is a conflict too
         if same and not clash:
             matches.append(row["_amount"])
     if not matches:
