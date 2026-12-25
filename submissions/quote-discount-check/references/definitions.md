@@ -37,9 +37,19 @@ Discounts are applied one after the other, never added: 20% then 10% is 28%.
 - A quantity, price or list price is blank, or not a number.
 - A discount cell is blank and no CRM total proves that it is zero.
 - The lines don't add up to the CRM's own line total or quote total, for example because lines are missing.
-- The price list has no match, or several different matches.
-- Write-in products, credits and returns, two currencies on one quote, or the same line exported twice.
+- The price list has no match, or several different matches. Product codes are compared when both files have them;
+  the name is used only when one side has no code. The currency must be stated in both files, or in neither.
+- The quote is in the quotes file but none of its lines are in the lines file.
+- Write-in products, credits and returns, or the same line exported twice.
+- Two currencies on one quote. The Currency column, codes and signs in the amounts, and Excel currency formats must
+  all agree. "$" fits any dollar or peso.
 - Several quotes or revisions share the name used to match the files.
+
+## Decimal point or comma
+
+The mark is taken from numbers that can only be read one way, such as `1,250.00` or `99.5`. If a file has none, these
+decide: a line that matches its CRM total under one reading only, a column that mixes `1,250` with `950`, or the other
+files of the export. If nothing settles it, the script stops and asks.
 
 ## Limits and rounding
 

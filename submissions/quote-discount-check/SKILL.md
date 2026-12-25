@@ -39,7 +39,7 @@ approval and why. The script does all the arithmetic. `<skill_dir>` below is the
    line must respect the limit. The report shows at most 50 checked quotes; add `--json <file>` to get all of them.
 4. **If it stops with "Input needs attention"**, fix that one thing and run again:
    - A column has another name: `--column lines.price="Our price"` (also `quotes.` and `prices.`).
-   - Decimal comma or point is unclear: ask the user, then `--decimal comma` or `--decimal point`.
+   - A number such as `1.250` could be 1,250 or 1.25: show it to the user and ask, then `--decimal comma` or `--decimal point`.
    - The quotes export is missing: ask for it. Use `--no-quote-discount` only if the user confirms that no quote
      has a discount on the whole quote.
 5. **Answer in this order:**
@@ -48,7 +48,7 @@ approval and why. The script does all the arithmetic. `<skill_dir>` below is the
      (price cut below list, volume, line, quote-level).
    - The other checked quotes, grouped by the approver they need. Mention a line whose own discount falls in a higher
      approver's range than its quote.
-   - Every quote under "Not checked", with its reason and the column or file that would settle it. A write-in
+   - Every quote under "Not checked", including quotes without any lines, with its reason and the column or file that would settle it. A write-in
      product has no list price in any export: say the quote needs a manual review.
    - Totals per currency, the notes that limit the result, and that approvals already given are not in the export.
 
