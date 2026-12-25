@@ -1,0 +1,12 @@
+{
+  "name": "Quote Discount Check",
+  "description": "Find the real discount from list price on every quote in a Dynamics 365 Sales or Salesforce export, including price cuts the discount field doesn't show, and see which quotes need whose approval under your own limits.",
+  "platforms": ["Cowork", "Copilot Studio", "Scout"],
+  "tags": ["sales", "quotes", "discounts", "pricing", "deal-desk", "approvals", "dynamics-365", "salesforce", "excel", "python"],
+  "author": "David M. Celekli",
+  "authorUrl": "https://github.com/davidcelekli",
+  "version": "1.0.0",
+  "createdAt": "2026-12-25",
+  "updatedAt": "2026-12-25",
+  "category": "sales"
+}

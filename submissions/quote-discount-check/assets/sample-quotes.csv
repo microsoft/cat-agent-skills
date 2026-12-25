@@ -1,0 +1,8 @@
+Quote ID,Name,Revision ID,Status,Price List,Quote Discount (%),Quote Discount Amount,Total Pre-Freight Amount,Currency
+QUO-01001-A1,Contoso renewal,0,Active,US list,5,,"3,610.00",US Dollar
+QUO-01002-B2,Fabrikam rollout,0,Active,US list,,,"7,200.00",US Dollar
+QUO-01003-C3,Northwind expansion,0,Active,US list,,,"4,400.00",US Dollar
+QUO-01004-D4,Adventure Works pilot,0,Draft,US list,,,"3,500.00",US Dollar
+QUO-01005-E5,Tailspin bundle,0,Active,US list,,60.00,"1,140.00",US Dollar
+QUO-01006-F6,Litware Europe,1,Active,Euro list,,,"6,300.00",Euro
+QUO-01007-G7,Wingtip store,0,Active,US list,,,"2,500.00",US Dollar
