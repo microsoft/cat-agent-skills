@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-VERIFIER_VERSION = "1.0.1"
+VERIFIER_VERSION = "1.0.2"
 SUPPORTED_MIN = 0.95
 PARTIAL_MIN = 0.75
 MAX_BYTES = 20 * 1024 * 1024
@@ -41,6 +41,10 @@ MEASURE = {
     "minutes",
     "second",
     "seconds",
+    "g",
+    "mg",
+    "mcg",
+    "ml",
     "kg",
     "kilogram",
     "kilograms",
@@ -173,6 +177,9 @@ def decode_text(data: bytes, label: str) -> str:
 def normalize(text: str) -> str:
     text = unicodedata_nfkc(text)
     text = text.replace("%", " percent ")
+    # Keep a leading minus attached to the amount: -$12 and $-12 both become -12.
+    text = re.sub(r"-\s*([$€£¥])", r"\1-", text)
+    text = re.sub(r"([$€£¥])\s*-", r"\1-", text)
     text = text.replace("$", " usd ")
     text = text.replace("€", " eur ")
     text = text.replace("£", " gbp ")
@@ -418,6 +425,20 @@ def leading_negation(tokens: list[str], start: int) -> bool:
     return bool(negation_set(" ".join(prev)))
 
 
+def negation_before_match(span_norm: str, claim_norm: str) -> bool:
+    """True when a non-negated claim is preceded by a negation in the same sentence."""
+    if negated(claim_norm):
+        return False
+    span_toks = tokens_of(span_norm)
+    claim_toks = tokens_of(claim_norm)
+    start = find_start(span_toks, claim_toks)
+    if start is None:
+        start = recovered_start(span_toks, claim_toks)
+    if start is None or start == 0:
+        return False
+    return negated(" ".join(span_toks[:start]))
+
+
 def clause_negation(raw: str, claim_norm: str) -> bool:
     """True when a comma clause before the match is a negation such as 'No'."""
     if negated(claim_norm) or "," not in raw:
@@ -494,7 +515,7 @@ def find_date(text: str, filename: str) -> Dated | None:
             labeled.append(line)
     blob = "\n".join([Path(filename).stem, *labeled])
     found: list[Dated] = []
-    for match in re.finditer(r"\b(19\d{2}|20\d{2})-(\d{2})-(\d{2})\b", blob):
+    for match in re.finditer(r"(?<!\d)(19\d{2}|20\d{2})-(\d{2})-(\d{2})(?!\d)", blob):
         day = _valid_day(int(match.group(1)), int(match.group(2)), int(match.group(3)))
         if day:
             found.append(Dated(day.isoformat(), "day"))
@@ -785,6 +806,20 @@ def unit_values(nums: tuple[tuple[str, str], ...]) -> dict[str, list[str]]:
     return grouped
 
 
+def claim_number_conflict(
+    claim_norm: str,
+    left: tuple[tuple[str, str], ...],
+    right: tuple[tuple[str, str], ...],
+) -> bool:
+    """Compare only the quantities the claim itself asserts."""
+    claim_nums = set(extract_numbers(claim_norm))
+    if not claim_nums:
+        return numeric_conflict(left, right)
+    left_aligned = tuple(item for item in left if item in claim_nums)
+    right_aligned = tuple(item for item in right if item in claim_nums)
+    return numeric_conflict(left_aligned, right_aligned)
+
+
 def numeric_conflict(a: tuple[tuple[str, str], ...], b: tuple[tuple[str, str], ...]) -> bool:
     """True when a shared unit has values and neither side contains the other."""
     left, right = unit_values(a), unit_values(b)
@@ -831,6 +866,25 @@ def make_span(source: dict, anchor: str, raw: str, claim_norm: str, score: float
     )
 
 
+def containing_sentence(raw: str, claim_norm: str) -> str:
+    """Score the sentence that holds the claim. A neighbor's negation is not part of that claim."""
+    parts = split_sentences(raw)
+    if len(parts) <= 1:
+        return raw
+    claim_toks = tokens_of(claim_norm)
+    claim_bound = bind_tokens(claim_norm)
+    hits = []
+    for part in parts:
+        part_norm = normalize(part)
+        if find_start(tokens_of(part_norm), claim_toks) is not None or contiguous(
+            bind_tokens(part_norm), claim_bound
+        ):
+            hits.append(part)
+    if len(hits) == 1:
+        return hits[0]
+    return raw
+
+
 def best_spans(claim_norm: str, sources: list[dict]) -> tuple[list[Span], list[Span]]:
     supports: list[Span] = []
     contradictions: list[Span] = []
@@ -838,12 +892,15 @@ def best_spans(claim_norm: str, sources: list[dict]) -> tuple[list[Span], list[S
         best_support: Span | None = None
         best_conflict: Span | None = None
         for anchor, raw in iter_candidates(source):
-            span_norm = normalize(raw)
+            eval_raw = containing_sentence(raw, claim_norm)
+            span_norm = normalize(eval_raw)
             score, kind = score_span(claim_norm, span_norm)
-            if score > 0 and clause_negation(raw, claim_norm):
+            comma_flip = clause_negation(eval_raw, claim_norm)
+            sentence_flip = "," not in eval_raw and negation_before_match(span_norm, claim_norm)
+            if score > 0 and (comma_flip or sentence_flip):
                 score, kind = 0.0, "negation"
             if score > 0 and (best_support is None or score > best_support.score):
-                best_support = make_span(source, anchor, raw, claim_norm, score, kind, "support")
+                best_support = make_span(source, anchor, eval_raw, claim_norm, score, kind, "support")
             if score > 0:
                 continue
             claim_nums = extract_numbers(claim_norm)
@@ -853,7 +910,9 @@ def best_spans(claim_norm: str, sources: list[dict]) -> tuple[list[Span], list[S
             if neg_diff or num_diff:
                 cscore = contradiction_score(claim_norm, span_norm)
                 if cscore >= PARTIAL_MIN and (best_conflict is None or cscore > best_conflict.score):
-                    best_conflict = make_span(source, anchor, raw, claim_norm, cscore, "contradiction", "contradiction")
+                    best_conflict = make_span(
+                        source, anchor, eval_raw, claim_norm, cscore, "contradiction", "contradiction"
+                    )
         if best_support and best_support.score >= PARTIAL_MIN:
             supports.append(best_support)
         if best_conflict and best_conflict.score >= PARTIAL_MIN:
@@ -1002,6 +1061,24 @@ def require_corpus(corpus: dict) -> None:
             raise AuditError("corpus.json has a source without text blocks. Run ingest_draft.py again.")
 
 
+def input_fingerprint(corpus: dict, claims: list[dict]) -> dict:
+    return {
+        "claims_sha256": sha256_bytes(canonical_json(claims).encode("utf-8")),
+        "draft_sha256": corpus["draft"]["sha256"],
+        "source_sha256": sorted(source["sha256"] for source in corpus.get("sources") or []),
+    }
+
+
+def check_verdict_inputs(corpus: dict, claims: list[dict], verdicts: dict) -> None:
+    recorded = verdicts.get("inputs")
+    if not isinstance(recorded, dict):
+        raise AuditError("verdicts.json has no input fingerprints. Run verify_spans.py again.")
+    if recorded != input_fingerprint(corpus, claims):
+        raise AuditError(
+            "Verdicts do not match the supplied corpus and claims. Run verify_spans.py again."
+        )
+
+
 def verify_claims(corpus: dict, claims: list[dict], claim_source: str) -> dict:
     require_corpus(corpus)
     sources = corpus.get("sources") or []
@@ -1012,6 +1089,7 @@ def verify_claims(corpus: dict, claims: list[dict], claim_source: str) -> dict:
             "skill": "citation-audit",
             "verifier": VERIFIER_VERSION,
             "claim_source": claim_source,
+            "inputs": input_fingerprint(corpus, claims),
             "results": [],
             "totals": {"claims": 0, "SUPPORTED": 0, "PARTIAL": 0, "UNSUPPORTED": 0, "STALE": 0},
         }
@@ -1024,7 +1102,7 @@ def verify_claims(corpus: dict, claims: list[dict], claim_source: str) -> dict:
             for right in supports:
                 if left.source_sha256 == right.source_sha256:
                     continue
-                if numeric_conflict(left.numbers, right.numbers) or left.negated != right.negated:
+                if claim_number_conflict(claim_norm, left.numbers, right.numbers) or left.negated != right.negated:
                     conflict_pool.extend([left, right])
         # Unique by source hash + role + anchor
         dedup: dict[tuple[str, str, str], Span] = {}
@@ -1092,6 +1170,7 @@ def verify_claims(corpus: dict, claims: list[dict], claim_source: str) -> dict:
         "skill": "citation-audit",
         "verifier": VERIFIER_VERSION,
         "claim_source": claim_source,
+        "inputs": input_fingerprint(corpus, claims),
         "thresholds": {"supported": SUPPORTED_MIN, "partial": PARTIAL_MIN},
         "results": results,
         "totals": totals,

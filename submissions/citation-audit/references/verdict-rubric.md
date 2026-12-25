@@ -2,7 +2,7 @@
 
 The verifier in `scripts/verify_spans.py` is the only scorer. Read this file when a claim contains a number, a quotation, a negation, or when two sources do not say the same thing.
 
-Thresholds are fixed string-overlap cutoffs for verifier 1.0.1. They are not probabilities, and they are not semantic entailment.
+Thresholds are fixed string-overlap cutoffs for verifier 1.0.2. They are not probabilities, and they are not semantic entailment.
 
 | Verdict | Rule |
 |---|---|
@@ -15,7 +15,7 @@ Thresholds are fixed string-overlap cutoffs for verifier 1.0.1. They are not pro
 
 - Comparison uses Unicode NFKC, case folding, straight quotes, and collapsed whitespace.
 - `12%` and `12 percent` are the same value and unit. `$12 million` and `12 million USD` are the same value and unit.
-- A number in the claim must appear in the span with the same unit. `10 hours` does not match `10 days`. Signed values such as `-12` and ISO dates such as `2025-01-01` must match exactly.
+- A number in the claim must appear in the span with the same unit. `10 hours` does not match `10 days`, and `10 mg` does not match `10 g`. Signed values such as `-12` and `-$12 million`, and ISO dates such as `2025-01-01`, must match exactly. A figure elsewhere in the same sentence, such as a margin beside a revenue claim, is not part of that claim. A negation in a neighboring sentence is not part of that claim either.
 - `not`, `never`, `without`, and `cannot` change the polarity of a statement. `didn't` counts as `not`. A leading `No` flips the positive words after it. It does not cancel a statement that already contains `not`.
 - SUPPORTED and PARTIAL revisions may quote only the span the script returned.
 - Do not treat a span below 0.75 as evidence.

@@ -11,6 +11,8 @@ from pathlib import Path
 from auditlib import (
     AuditError,
     canonical_json,
+    check_verdict_inputs,
+    load_claims,
     load_template,
     manifest_for,
     render_html,
@@ -31,18 +33,20 @@ def main() -> int:
         corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
         verdicts = json.loads(args.verdicts.read_text(encoding="utf-8"))
         if args.claims:
-            loaded = json.loads(args.claims.read_text(encoding="utf-8"))
-            claims = loaded["claims"] if isinstance(loaded, dict) else loaded
+            claims = load_claims(json.loads(args.claims.read_text(encoding="utf-8")))
         else:
-            claims = [
-                {
-                    "id": row["id"],
-                    "text": row["text"],
-                    "type": row["type"],
-                    "location": row["draft_location"],
-                }
-                for row in verdicts.get("results", [])
-            ]
+            claims = load_claims(
+                [
+                    {
+                        "id": row["id"],
+                        "text": row["text"],
+                        "type": row["type"],
+                        "location": row["draft_location"],
+                    }
+                    for row in verdicts.get("results", [])
+                ]
+            )
+        check_verdict_inputs(corpus, claims, verdicts)
         manifest = manifest_for(corpus, claims, verdicts)
         args.out_dir.mkdir(parents=True, exist_ok=True)
         paths = versioned_paths(args.out_dir)
