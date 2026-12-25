@@ -102,7 +102,7 @@ The same corpus bytes and the same claims file reproduce the same manifest. Say 
 
 | Verdict | Meaning | Revision |
 |---|---|---|
-| SUPPORTED | Exact span, or sequence overlap of at least 0.95, with the claim's numbers and units | none |
+| SUPPORTED | Exact span, or sequence overlap of at least 0.95, with the claim's numbers, units, signs, and ISO dates | none |
 | PARTIAL | Overlap from 0.75 to 0.95. Wording overlap, not entailment | tighten to the script's source span |
 | UNSUPPORTED | No span at 0.75, or an undated conflict | delete, soften, or add a source |
 | STALE | A match exists, and a strictly newer dated source disagrees | replace with the newer span |

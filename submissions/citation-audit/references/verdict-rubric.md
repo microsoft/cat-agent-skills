@@ -2,20 +2,20 @@
 
 The verifier in `scripts/verify_spans.py` is the only scorer. Read this file when a claim contains a number, a quotation, a negation, or when two sources do not say the same thing.
 
-Thresholds are fixed string-overlap cutoffs for verifier 1.0.0. They are not probabilities, and they are not semantic entailment.
+Thresholds are fixed string-overlap cutoffs for verifier 1.0.1. They are not probabilities, and they are not semantic entailment.
 
 | Verdict | Rule |
 |---|---|
 | SUPPORTED | Exact wording, or sequence overlap of at least 0.95, and every number in the claim appears with the same unit. A bag-of-words match cannot reach SUPPORTED. |
 | PARTIAL | Overlap from 0.75 up to, but not including, 0.95. The revision quotes the source span. PARTIAL means the words are close. It does not mean the source entails the claim. |
 | UNSUPPORTED | No span reaches 0.75, the closest span disagrees on a number or a negation, or two sources disagree and neither date is strictly newer. |
-| STALE | A span matches the claim, and a different source with a strictly newer date disagrees on a number or a negation. The revision quotes the newer span. |
+| STALE | A span matches the claim, and a different source with a strictly newer date disagrees on a number, a unit, or a negation. The revision quotes the newer span. |
 
 ## Matching rules
 
 - Comparison uses Unicode NFKC, case folding, straight quotes, and collapsed whitespace.
 - `12%` and `12 percent` are the same value and unit. `$12 million` and `12 million USD` are the same value and unit.
-- A number in the claim must appear in the span with the same unit. `10 hours` does not match `10 days`.
+- A number in the claim must appear in the span with the same unit. `10 hours` does not match `10 days`. Signed values such as `-12` and ISO dates such as `2025-01-01` must match exactly.
 - `not`, `never`, `without`, and `cannot` change the polarity of a statement. `didn't` counts as `not`. A leading `No` flips the positive words after it. It does not cancel a statement that already contains `not`.
 - SUPPORTED and PARTIAL revisions may quote only the span the script returned.
 - Do not treat a span below 0.75 as evidence.

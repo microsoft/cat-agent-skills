@@ -4,8 +4,8 @@
   "platforms": ["Cowork", "Copilot Studio", "Scout"],
   "tags": ["audit", "content", "documents", "governance", "grounding", "quality"],
   "author": "N-Garai",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "createdAt": "2026-11-24",
-  "updatedAt": "2026-11-24",
+  "updatedAt": "2026-12-25",
   "category": "productivity"
 }

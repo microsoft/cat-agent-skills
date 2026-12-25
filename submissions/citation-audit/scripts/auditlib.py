@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-VERIFIER_VERSION = "1.0.0"
+VERIFIER_VERSION = "1.0.1"
 SUPPORTED_MIN = 0.95
 PARTIAL_MIN = 0.75
 MAX_BYTES = 20 * 1024 * 1024
@@ -178,6 +178,7 @@ def normalize(text: str) -> str:
     text = text.replace("£", " gbp ")
     text = text.replace("¥", " jpy ")
     text = text.replace("’", "'").replace("‘", "'").replace("`", "'")
+    text = text.replace("−", "-").replace("–", "-")
     text = text.casefold()
     for src, dst in CONTRACTIONS.items():
         text = re.sub(rf"\b{re.escape(src)}\b", dst, text)
@@ -203,10 +204,16 @@ def tokens_of(norm: str) -> list[str]:
 
 
 def is_number(token: str) -> bool:
-    return bool(re.fullmatch(r"\d+(?:\.\d+)?", token))
+    return bool(re.fullmatch(r"[+-]?\d+(?:\.\d+)?", token))
+
+
+def is_iso_date(token: str) -> bool:
+    return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", token))
 
 
 def canon_number(token: str) -> str:
+    if token.startswith("+"):
+        token = token[1:]
     if "." in token:
         token = token.rstrip("0").rstrip(".")
     return token or "0"
@@ -226,6 +233,10 @@ def extract_numbers(norm: str) -> tuple[tuple[str, str], ...]:
                 unit = f"{unit} {toks[i]}"
                 i += 1
             found.append((num, unit))
+            continue
+        if is_iso_date(tok):
+            found.append((tok, "date"))
+            i += 1
             continue
         if is_number(tok):
             num = canon_number(tok)
@@ -267,7 +278,7 @@ def bind_tokens(norm: str) -> list[str]:
                 i += 1
             out.extend([num, f"{tok}{extra}".strip()])
             continue
-        if is_number(tok):
+        if is_iso_date(tok) or is_number(tok):
             num = tok
             i += 1
             if i < len(toks) and toks[i] in SCALE:
@@ -331,6 +342,13 @@ def skeleton(norm: str) -> str:
             if i < len(toks) and toks[i] in SCALE:
                 i += 1
             continue
+        if is_iso_date(tok):
+            parts.append("#")
+            parts.append("date")
+            if ni < len(nums):
+                ni += 1
+            i += 1
+            continue
         if is_number(tok):
             parts.append("#")
             unit = nums[ni][1] if ni < len(nums) else ""
@@ -385,9 +403,43 @@ def negated(norm: str) -> bool:
     return bool(negation_set(norm))
 
 
+def recovered_start(span_toks: list[str], claim_toks: list[str]) -> int | None:
+    """Find where a currency-reordered claim begins in the source tokens."""
+    for token in claim_toks:
+        if token in CURRENCY or token in SCALE:
+            continue
+        if token in span_toks:
+            return span_toks.index(token)
+    return None
+
+
 def leading_negation(tokens: list[str], start: int) -> bool:
     prev = tokens[max(0, start - 2) : start]
     return bool(negation_set(" ".join(prev)))
+
+
+def clause_negation(raw: str, claim_norm: str) -> bool:
+    """True when a comma clause before the match is a negation such as 'No'."""
+    if negated(claim_norm) or "," not in raw:
+        return False
+    clauses = [part.strip() for part in raw.split(",") if part.strip()]
+    match_at = None
+    claim_toks = tokens_of(claim_norm)
+    claim_bound = bind_tokens(claim_norm)
+    for index, clause in enumerate(clauses):
+        clause_norm = normalize(clause)
+        if find_start(tokens_of(clause_norm), claim_toks) is not None or contiguous(
+            bind_tokens(clause_norm), claim_bound
+        ):
+            match_at = index
+            break
+    if match_at is None:
+        return False
+    for clause in clauses[:match_at]:
+        toks = tokens_of(normalize(clause))
+        if toks and (toks[0] in NEGATION or toks[-1] in NEGATION):
+            return True
+    return False
 
 
 def token_pattern(token: str) -> str:
@@ -685,7 +737,10 @@ def score_span(claim_norm: str, span_norm: str) -> tuple[float, str]:
             return 0.0, "number"
         # "No, the plant exceeded" flips the positive words that follow.
         # "No, the plant did not exceed" keeps the negation already in the claim.
-        if start is not None and leading_negation(span_toks, start) and not negated(claim_norm):
+        # Currency reordering can make the raw start unknown, so recover it
+        # from the first claim token that still appears in the source sentence.
+        lead_at = start if start is not None else recovered_start(span_toks, claim_toks)
+        if lead_at is not None and leading_negation(span_toks, lead_at) and not negated(claim_norm):
             return 0.0, "negation"
         return 1.0, "exact"
     if negated(claim_norm) != negated(span_norm):
@@ -742,6 +797,18 @@ def numeric_conflict(a: tuple[tuple[str, str], ...], b: tuple[tuple[str, str], .
         if a_in_b or b_in_a:
             continue
         return True
+    # The same value with two different units is a conflict: 10 hours vs 10 days.
+    left_units: dict[str, set[str]] = {}
+    right_units: dict[str, set[str]] = {}
+    for value, unit in a:
+        if unit:
+            left_units.setdefault(value, set()).add(unit)
+    for value, unit in b:
+        if unit:
+            right_units.setdefault(value, set()).add(unit)
+    for value in set(left_units) & set(right_units):
+        if left_units[value] != right_units[value]:
+            return True
     return False
 
 
@@ -773,6 +840,8 @@ def best_spans(claim_norm: str, sources: list[dict]) -> tuple[list[Span], list[S
         for anchor, raw in iter_candidates(source):
             span_norm = normalize(raw)
             score, kind = score_span(claim_norm, span_norm)
+            if score > 0 and clause_negation(raw, claim_norm):
+                score, kind = 0.0, "negation"
             if score > 0 and (best_support is None or score > best_support.score):
                 best_support = make_span(source, anchor, raw, claim_norm, score, kind, "support")
             if score > 0:
@@ -1041,19 +1110,20 @@ def decide(
         return None, "UNSUPPORTED", "The closest source span disagrees on a number or a negation.", pick_newest(conflicts)
 
     best = usable[0]
-    support_ids = {span.source_sha256 for span in usable}
     disagreeing = []
     internal = []
     for span in conflicts:
         if span.source_sha256 == best.source_sha256 and span.anchor == best.anchor:
             continue
-        disagrees = numeric_conflict(span.numbers, best.numbers) or span.negated != best.negated
+        disagrees = (
+            span.role == "contradiction"
+            or numeric_conflict(span.numbers, best.numbers)
+            or span.negated != best.negated
+        )
         if not disagrees:
             continue
         if span.source_sha256 == best.source_sha256:
             internal.append(span)
-        elif span.role == "contradiction" and span.source_sha256 in support_ids:
-            continue
         else:
             disagreeing.append(span)
     if internal:
@@ -1075,6 +1145,14 @@ def decide(
             "UNSUPPORTED",
             "Sources disagree and no dated newer source is available to prefer.",
             disagreeing[0],
+        )
+    if any(dated_of(span) is None for span in disagreeing):
+        undated = next(span for span in disagreeing if dated_of(span) is None)
+        return (
+            best,
+            "UNSUPPORTED",
+            "Sources disagree and at least one conflicting source has no date.",
+            undated,
         )
     newer = [(span, when) for span, when in dated_conflicts if when.strictly_newer_than(dated_best)]
     if newer:

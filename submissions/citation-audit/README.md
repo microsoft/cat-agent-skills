@@ -47,7 +47,7 @@ When those names already exist, the next run uses `-v2`, `-v3`, and so on.
 
 SUPPORTED means the wording is a near-exact span in the corpus and the numbers and units match. It means the supplied files contain the claim. It does not mean the claim is true outside those files.
 
-PARTIAL is string overlap from 0.75 up to 0.95. The words are close. The score is not a judgement that the source entails the sentence. The cutoffs are fixed in version 1.0.0.
+PARTIAL is string overlap from 0.75 up to 0.95. The words are close. The score is not a judgement that the source entails the sentence. The cutoffs are fixed in version 1.0.1. Signed numbers and ISO dates must match exactly.
 
 UNSUPPORTED means no span reached 0.75, or the sources disagree and neither date is strictly newer.
 
