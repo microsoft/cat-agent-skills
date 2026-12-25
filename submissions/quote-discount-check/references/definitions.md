@@ -43,6 +43,7 @@ Discounts are applied one after the other, never added: 20% then 10% is 28%.
 
 ## Limits and rounding
 
+- "Rep" as a limit name means the rep needs nobody's approval up to that percent.
 - A limit is "up to and including". The comparison uses exact fractions, so 20.004% is over a 20% limit even though
   it is shown as 20.00%. A difference of one cent or less is treated as rounding.
 - CRM totals may differ from the calculated ones by two cents, or one cent per line on long quotes. If the CRM total

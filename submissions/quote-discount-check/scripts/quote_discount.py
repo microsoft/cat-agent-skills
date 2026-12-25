@@ -278,7 +278,7 @@ def list_price(line, get, prices, context):
     if key(line.get("overridden")) in ("use default", "no", "false"):
         return required(get("price"), "price"), "price not overridden"
     if prices is None:
-        raise NotChecked("price was overridden or list price is missing; add the price list export")
+        raise NotChecked("list price is blank or was overridden; add the price list or price book export")
     matches = []
     for row in prices:
         same = (line.get("code") and key(line["code"]) == key(row.get("code"))) or \
@@ -431,7 +431,8 @@ def check_quote(lines, header, mark, header_mark, prices, limits, scope, salesfo
     else:
         result["needs"] = approver(listed, net, limits)
         result["shown_needs"] = approver(quoted, net, limits)
-    result["hidden"] = result["needs"] != result["shown_needs"] and result["real"] > (result["shown"] or 0)
+    result["hidden"] = (result["needs"] != result["shown_needs"] and result["real"] > (result["shown"] or 0)
+                        and key(result["needs"]) != "rep")  # within the rep's own limit: nobody to ask
     return result
 
 

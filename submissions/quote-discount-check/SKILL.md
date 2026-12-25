@@ -24,7 +24,9 @@ approval and why. The script does all the arithmetic. `<skill_dir>` below is the
    Add Quote ID and Revision ID to both Dynamics files when quotes have revisions. If a column taken from the related
    quote has a longer heading, map it, for example `--column lines.quote_id="<heading>"`.
 2. **Ask for the approval limits** if the user has not given them, in one message: who may approve up to what
-   percent (including what a rep may give alone, as `Rep=5`), and whether a limit applies to the whole quote or to each line. Never invent limits. Without them,
+   percent, and whether a limit applies to the whole quote or to each line. Pass what a rep may give alone as `Rep=5`. If the
+   user gives limits but no rep limit, don't ask again: say that any discount then shows the lowest approver.
+   Never invent limits. Without them,
    run the script with no `--limit` and report discounts only.
 3. **Run the script** on one line:
 
