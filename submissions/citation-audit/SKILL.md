@@ -96,7 +96,7 @@ The script writes `claim-ledger.html`, `claim-ledger.csv`, `claim-ledger.xlsx`, 
 
 Show the totals line from the script, then the blockers (STALE, UNSUPPORTED, PARTIAL) before SUPPORTED rows. Use the script's revision text for failed claims. Say that the verdicts certify the supplied corpus only.
 
-The same corpus bytes and the same claims file reproduce the same manifest. Say so. A new claim extraction can change the ledger, because claim extraction is not the verifier.
+The same ingested corpus and the same claims file reproduce the same manifest. Say so. A new claim extraction can change the ledger, because claim extraction is not the verifier.
 
 ## Verdicts
 

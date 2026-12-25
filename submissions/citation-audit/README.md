@@ -47,7 +47,7 @@ When those names already exist, the next run uses `-v2`, `-v3`, and so on.
 
 SUPPORTED means the wording is a near-exact span in the corpus and the numbers and units match. It means the supplied files contain the claim. It does not mean the claim is true outside those files.
 
-PARTIAL is string overlap from 0.75 up to 0.95. The words are close. The score is not a judgement that the source entails the sentence. The cutoffs are fixed in version 1.0.2. Signed numbers, ISO dates, and dosage units must match exactly. A negation or figure in a neighboring sentence is not part of the claim. Rebuild the ledger only from the verdicts produced for those same files.
+PARTIAL is string overlap from 0.75 up to 0.95. The words are close. The score is not a judgement that the source entails the sentence. The cutoffs are fixed in version 1.0.3. Signed numbers, ISO dates, dosage units, and compound units such as `mg/kg` must match exactly. Quantities keep their order and nearby metric words. A negation or figure in a neighboring sentence is not part of the claim. Rebuild the ledger from the same claims file and the same ingested corpus that produced the verdicts.
 
 UNSUPPORTED means no span reached 0.75, or the sources disagree and neither date is strictly newer.
 

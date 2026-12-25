@@ -16,7 +16,7 @@ from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-VERIFIER_VERSION = "1.0.2"
+VERIFIER_VERSION = "1.0.3"
 SUPPORTED_MIN = 0.95
 PARTIAL_MIN = 0.75
 MAX_BYTES = 20 * 1024 * 1024
@@ -176,6 +176,8 @@ def decode_text(data: bytes, label: str) -> str:
 
 def normalize(text: str) -> str:
     text = unicodedata_nfkc(text)
+    # Convert Unicode minus/dash before currency binding so −$12 keeps its sign.
+    text = text.replace("−", "-").replace("–", "-")
     text = text.replace("%", " percent ")
     # Keep a leading minus attached to the amount: -$12 and $-12 both become -12.
     text = re.sub(r"-\s*([$€£¥])", r"\1-", text)
@@ -185,15 +187,23 @@ def normalize(text: str) -> str:
     text = text.replace("£", " gbp ")
     text = text.replace("¥", " jpy ")
     text = text.replace("’", "'").replace("‘", "'").replace("`", "'")
-    text = text.replace("−", "-").replace("–", "-")
     text = text.casefold()
     for src, dst in CONTRACTIONS.items():
         text = re.sub(rf"\b{re.escape(src)}\b", dst, text)
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
+    # Split attached units so 10mg and 10 mg extract the same quantity.
+    unit_alt = "|".join(sorted((re.escape(unit) for unit in MEASURE), key=len, reverse=True))
+    text = re.sub(rf"(?<=\d)({unit_alt})(?=/|\b)", r" \1", text)
+    # Keep compound dosage units together: mg / kg and mg/kg both become mg/kg.
+    text = re.sub(rf"\b({unit_alt})\s*/\s*({unit_alt})\b", r"\1/\2", text)
+    text = re.sub(rf"\b({unit_alt})/({unit_alt})\b", r"\1<SLASH>\2", text)
+    text = text.replace("/", " ")
+    text = text.replace("<SLASH>", "/")
     # Keep a decimal point between digits. Every other period is sentence punctuation.
     text = re.sub(r"(?<!\d)\.(?!\d)", " ", text)
     text = re.sub(r"\.(?!\d)", " ", text)
-    text = re.sub(r"[^\w\s.+-]", " ", text, flags=re.UNICODE)
+    # Keep '/' so collapsed compound units such as mg/kg stay intact.
+    text = re.sub(r"[^\w\s.+/-]", " ", text, flags=re.UNICODE)
     tokens = []
     for tok in text.split():
         tokens.append(NUMBER_WORDS.get(tok, tok))
@@ -226,12 +236,66 @@ def canon_number(token: str) -> str:
     return token or "0"
 
 
+def canonical_unit(token: str) -> str | None:
+    if token in MEASURE:
+        return token
+    if "/" in token:
+        left, _, right = token.partition("/")
+        if left in MEASURE and right in MEASURE:
+            return token
+    return None
+
+
+def take_unit(toks: list[str], index: int) -> tuple[str, int]:
+    if index >= len(toks):
+        return "", index
+    if (
+        index + 2 < len(toks)
+        and toks[index] in MEASURE
+        and toks[index + 1] == "/"
+        and toks[index + 2] in MEASURE
+    ):
+        return f"{toks[index]}/{toks[index + 2]}", index + 3
+    unit = canonical_unit(toks[index])
+    if unit:
+        return unit, index + 1
+    return "", index
+
+
 def extract_numbers(norm: str) -> tuple[tuple[str, str], ...]:
+    return tuple(item[0] for item in quantity_mentions(norm))
+
+
+QUANTITY_STOP = {
+    "the",
+    "a",
+    "an",
+    "of",
+    "in",
+    "on",
+    "for",
+    "and",
+    "or",
+    "with",
+    "was",
+    "were",
+    "is",
+    "are",
+    "be",
+    "been",
+    "by",
+    "that",
+    "this",
+}
+
+
+def quantity_mentions(norm: str) -> list[tuple[tuple[str, str], frozenset[str], int, int]]:
     toks = tokens_of(norm)
-    found: list[tuple[str, str]] = []
+    found: list[tuple[tuple[str, str], int, int]] = []
     i = 0
     while i < len(toks):
         tok = toks[i]
+        start = i
         if tok in CURRENCY and i + 1 < len(toks) and is_number(toks[i + 1]):
             num = canon_number(toks[i + 1])
             unit = tok
@@ -239,10 +303,10 @@ def extract_numbers(norm: str) -> tuple[tuple[str, str], ...]:
             if i < len(toks) and toks[i] in SCALE:
                 unit = f"{unit} {toks[i]}"
                 i += 1
-            found.append((num, unit))
+            found.append(((num, unit), start, i))
             continue
         if is_iso_date(tok):
-            found.append((tok, "date"))
+            found.append(((tok, "date"), start, i + 1))
             i += 1
             continue
         if is_number(tok):
@@ -260,13 +324,29 @@ def extract_numbers(norm: str) -> tuple[tuple[str, str], ...]:
             elif i < len(toks) and toks[i] in CURRENCY:
                 unit = toks[i]
                 i += 1
-            elif i < len(toks) and toks[i] in MEASURE:
-                unit = toks[i]
-                i += 1
-            found.append((num, unit))
+            else:
+                unit, i = take_unit(toks, i)
+            found.append(((num, unit), start, i))
             continue
         i += 1
-    return tuple(found)
+    mentions: list[tuple[tuple[str, str], frozenset[str], int, int]] = []
+    for index, (item, start, end) in enumerate(found):
+        left = found[index - 1][2] if index else 0
+        right = found[index + 1][1] if index + 1 < len(found) else len(toks)
+        window = toks[max(left, start - 4) : start] + toks[end : min(right, end + 4)]
+        context = frozenset(
+            tok
+            for tok in window
+            if tok not in QUANTITY_STOP
+            and tok not in MEASURE
+            and tok not in CURRENCY
+            and tok not in SCALE
+            and tok != "/"
+            and not is_number(tok)
+            and not is_iso_date(tok)
+        )
+        mentions.append((item, context, start, end))
+    return mentions
 
 
 def bind_tokens(norm: str) -> list[str]:
@@ -300,7 +380,12 @@ def bind_tokens(norm: str) -> list[str]:
                 out.extend([num, toks[i]])
                 i += 1
             else:
-                out.append(num)
+                unit, next_i = take_unit(toks, i)
+                if unit:
+                    out.extend([num, unit])
+                    i = next_i
+                else:
+                    out.append(num)
             continue
         out.append(tok)
         i += 1
@@ -321,11 +406,36 @@ def negation_set(norm: str) -> frozenset[str]:
 
 
 def numbers_cover(claim_nums: tuple[tuple[str, str], ...], span_nums: tuple[tuple[str, str], ...]) -> bool:
-    span = Counter(span_nums)
+    index = 0
     for item in claim_nums:
-        if span[item] <= 0:
+        while index < len(span_nums) and span_nums[index] != item:
+            index += 1
+        if index == len(span_nums):
             return False
-        span[item] -= 1
+        index += 1
+    return True
+
+
+def numbers_aligned(claim_norm: str, span_norm: str) -> bool:
+    """Require claim quantities to match in order and, when possible, by nearby metric words."""
+    claim_qs = quantity_mentions(claim_norm)
+    span_qs = quantity_mentions(span_norm)
+    if not claim_qs:
+        return True
+    start = 0
+    for item, context, _, _ in claim_qs:
+        found = None
+        for index in range(start, len(span_qs)):
+            span_item, span_context, _, _ = span_qs[index]
+            if span_item != item:
+                continue
+            if context and span_context and context.isdisjoint(span_context):
+                continue
+            found = index
+            break
+        if found is None:
+            return False
+        start = found + 1
     return True
 
 
@@ -368,7 +478,9 @@ def skeleton(norm: str) -> str:
                 i += 1
                 if i < len(toks) and toks[i] in CURRENCY:
                     i += 1
-            elif i < len(toks) and (toks[i] in CURRENCY or toks[i] in MEASURE):
+            elif i < len(toks) and (
+                toks[i] in CURRENCY or toks[i] in MEASURE or canonical_unit(toks[i])
+            ):
                 i += 1
             continue
         parts.append(tok)
@@ -461,6 +573,24 @@ def clause_negation(raw: str, claim_norm: str) -> bool:
         if toks and (toks[0] in NEGATION or toks[-1] in NEGATION):
             return True
     return False
+
+
+def governing_negation(raw: str, claim_norm: str) -> bool:
+    """True when negation governs the matched clause, even if a later comma exists."""
+    if negated(claim_norm):
+        return False
+    if clause_negation(raw, claim_norm):
+        return True
+    claim_toks = tokens_of(claim_norm)
+    claim_bound = bind_tokens(claim_norm)
+    if "," in raw:
+        for clause in (part.strip() for part in raw.split(",") if part.strip()):
+            clause_norm = normalize(clause)
+            if find_start(tokens_of(clause_norm), claim_toks) is not None or contiguous(
+                bind_tokens(clause_norm), claim_bound
+            ):
+                return negation_before_match(clause_norm, claim_norm)
+    return negation_before_match(normalize(raw), claim_norm)
 
 
 def token_pattern(token: str) -> str:
@@ -754,7 +884,7 @@ def score_span(claim_norm: str, span_norm: str) -> tuple[float, str]:
     start = find_start(span_toks, claim_toks)
     bound = contiguous(bind_tokens(span_norm), bind_tokens(claim_norm))
     if start is not None or bound:
-        if not numbers_cover(extract_numbers(claim_norm), extract_numbers(span_norm)):
+        if not numbers_aligned(claim_norm, span_norm):
             return 0.0, "number"
         # "No, the plant exceeded" flips the positive words that follow.
         # "No, the plant did not exceed" keeps the negation already in the claim.
@@ -766,7 +896,7 @@ def score_span(claim_norm: str, span_norm: str) -> tuple[float, str]:
         return 1.0, "exact"
     if negated(claim_norm) != negated(span_norm):
         return 0.0, "negation"
-    if not numbers_cover(extract_numbers(claim_norm), extract_numbers(span_norm)):
+    if not numbers_aligned(claim_norm, span_norm):
         return 0.0, "number"
     ratio = len(span_toks) / len(claim_toks)
     if ratio < 0.5 or ratio > 2.0:
@@ -895,9 +1025,7 @@ def best_spans(claim_norm: str, sources: list[dict]) -> tuple[list[Span], list[S
             eval_raw = containing_sentence(raw, claim_norm)
             span_norm = normalize(eval_raw)
             score, kind = score_span(claim_norm, span_norm)
-            comma_flip = clause_negation(eval_raw, claim_norm)
-            sentence_flip = "," not in eval_raw and negation_before_match(span_norm, claim_norm)
-            if score > 0 and (comma_flip or sentence_flip):
+            if score > 0 and governing_negation(eval_raw, claim_norm):
                 score, kind = 0.0, "negation"
             if score > 0 and (best_support is None or score > best_support.score):
                 best_support = make_span(source, anchor, eval_raw, claim_norm, score, kind, "support")
@@ -906,7 +1034,7 @@ def best_spans(claim_norm: str, sources: list[dict]) -> tuple[list[Span], list[S
             claim_nums = extract_numbers(claim_norm)
             span_nums = extract_numbers(span_norm)
             neg_diff = negated(claim_norm) != negated(span_norm)
-            num_diff = bool(claim_nums) and not numbers_cover(claim_nums, span_nums) and bool(span_nums)
+            num_diff = bool(claim_nums) and not numbers_aligned(claim_norm, span_norm) and bool(span_nums)
             if neg_diff or num_diff:
                 cscore = contradiction_score(claim_norm, span_norm)
                 if cscore >= PARTIAL_MIN and (best_conflict is None or cscore > best_conflict.score):
@@ -1061,9 +1189,27 @@ def require_corpus(corpus: dict) -> None:
             raise AuditError("corpus.json has a source without text blocks. Run ingest_draft.py again.")
 
 
+def corpus_digest(corpus: dict) -> str:
+    def slim(document: dict) -> dict:
+        return {
+            "blocks": document.get("blocks"),
+            "date": document.get("date"),
+            "date_precision": document.get("date_precision"),
+            "name": document.get("name"),
+            "sha256": document.get("sha256"),
+        }
+
+    payload = {
+        "draft": slim(corpus["draft"]),
+        "sources": [slim(source) for source in corpus.get("sources") or []],
+    }
+    return sha256_bytes(canonical_json(payload).encode("utf-8"))
+
+
 def input_fingerprint(corpus: dict, claims: list[dict]) -> dict:
     return {
         "claims_sha256": sha256_bytes(canonical_json(claims).encode("utf-8")),
+        "corpus_sha256": corpus_digest(corpus),
         "draft_sha256": corpus["draft"]["sha256"],
         "source_sha256": sorted(source["sha256"] for source in corpus.get("sources") or []),
     }

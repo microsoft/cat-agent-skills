@@ -26,26 +26,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build the citation ledger from verifier output.")
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--verdicts", type=Path, required=True)
-    parser.add_argument("--claims", type=Path, help="Claims JSON. Defaults to claims embedded by a sibling claims file.")
+    parser.add_argument("--claims", type=Path, required=True, help="Original claims JSON used to produce the verdicts.")
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args()
     try:
         corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
         verdicts = json.loads(args.verdicts.read_text(encoding="utf-8"))
-        if args.claims:
-            claims = load_claims(json.loads(args.claims.read_text(encoding="utf-8")))
-        else:
-            claims = load_claims(
-                [
-                    {
-                        "id": row["id"],
-                        "text": row["text"],
-                        "type": row["type"],
-                        "location": row["draft_location"],
-                    }
-                    for row in verdicts.get("results", [])
-                ]
-            )
+        claims = load_claims(json.loads(args.claims.read_text(encoding="utf-8")))
         check_verdict_inputs(corpus, claims, verdicts)
         manifest = manifest_for(corpus, claims, verdicts)
         args.out_dir.mkdir(parents=True, exist_ok=True)
